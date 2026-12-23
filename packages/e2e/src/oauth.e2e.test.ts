@@ -1,8 +1,8 @@
+import { McpClient, rpc } from '@mcp-commons/e2e';
+import { OAUTH_SECRET } from '@mcp-commons/e2e';
 import { describe, expect, it } from 'vitest';
 
-import { McpClient, rpc } from './mcp.ts';
 import { ALICE_CREDENTIAL, API_URL } from './mock/data.ts';
-import { OAUTH_SECRET } from './worker.ts';
 import { useWorld, type World } from './world.ts';
 
 const REDIRECT = 'https://chat.example.com/callback';

@@ -1,7 +1,7 @@
+import { McpClient } from '@mcp-commons/e2e';
 import type { ConfigResponse, ErrorResponse, PairResponse, ToolsResponse } from '@pg-mcp/shared';
 import { describe, expect, it } from 'vitest';
 
-import { McpClient } from './mcp.ts';
 import { ALICE_CREDENTIAL, ALICE_PAIRING_LINK, API_URL, OTHER_API_URL } from './mock/data.ts';
 import { useWorld } from './world.ts';
 

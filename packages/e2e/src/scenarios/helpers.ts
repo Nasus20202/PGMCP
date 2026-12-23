@@ -1,5 +1,5 @@
-import type { McpClient } from '../mcp.ts';
-import { textOf } from '../mcp.ts';
+import type { McpClient } from '@mcp-commons/e2e';
+import { textOf } from '@mcp-commons/e2e';
 
 /** Calls a tool that must succeed and returns its text. */
 export async function text(

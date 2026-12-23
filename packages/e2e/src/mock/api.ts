@@ -257,9 +257,15 @@ export class MockMpg {
 export class MockNetwork {
   readonly apis: MockMpg[];
   readonly stray: URL[] = [];
+  /** The Worker's default mPG API. */
+  readonly api: MockMpg;
+  /** A second API, which callers may select when the Worker allows it. */
+  readonly other: MockMpg;
 
-  constructor(...apis: MockMpg[]) {
-    this.apis = apis;
+  constructor(api: MockMpg, other: MockMpg) {
+    this.api = api;
+    this.other = other;
+    this.apis = [api, other];
   }
 
   reset(): void {

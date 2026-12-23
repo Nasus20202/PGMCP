@@ -1,6 +1,6 @@
+import { McpClient } from '@mcp-commons/e2e';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { McpClient } from '../mcp.ts';
 import { ALICE_CREDENTIAL, ALICE_PAIRING_LINK } from '../mock/data.ts';
 import { expectedResponse } from './expected.ts';
 import { json } from './helpers.ts';

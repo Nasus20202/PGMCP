@@ -17,10 +17,8 @@ describe('routeOf', () => {
     expect(routeOf('/sitemap.xml')).toBe(Route.NotFound);
     expect(routeOf('/foo/')).toBe(Route.NotFound);
   });
-});
 
-describe('pageTitle', () => {
-  it('names the page', () => {
+  it('titles the pages with the product name', () => {
     expect(pageTitle('/')).toBe('Moja PG MCP');
     expect(pageTitle('/connect')).toBe('Connect · Moja PG MCP');
     expect(pageTitle('/nope')).toBe('Page not found · Moja PG MCP');

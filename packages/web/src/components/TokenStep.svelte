@@ -1,9 +1,10 @@
 <script lang="ts">
+  import CopyButton from '@mcp-commons/web/components/CopyButton.svelte';
+
   import { checkCredential, pairDevice } from '../lib/api';
   import { casConnectUrl } from '../lib/constants';
   import { isPairingLink, resolveCredential } from '../lib/credential';
   import { session } from '../lib/session.svelte';
-  import CopyButton from './CopyButton.svelte';
   import QRDropzone from './QRDropzone.svelte';
 
   type Tab = 'qr' | 'browser' | 'paste';
