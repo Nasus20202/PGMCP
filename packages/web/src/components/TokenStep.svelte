@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { parsePairingLink } from '@pg-mcp/shared';
-
   import { checkCredential, pairDevice } from '../lib/api';
   import { casConnectUrl } from '../lib/constants';
+  import { isPairingLink, resolveCredential } from '../lib/credential';
   import { session } from '../lib/session.svelte';
   import CopyButton from './CopyButton.svelte';
   import QRDropzone from './QRDropzone.svelte';
@@ -27,13 +26,13 @@
 
   async function pair(text: string) {
     error = '';
-    if (!parsePairingLink(text)) {
+    if (!isPairingLink(text)) {
       error = 'That is not an mPG pairing link. Scan the QR code or copy the mobilepg:// link.';
       return;
     }
     busy = true;
     try {
-      session.credential = await pairDevice(text.trim());
+      session.credential = await pairDevice(text.trim(), undefined, session.apiUrl);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -45,8 +44,11 @@
     error = '';
     busy = true;
     try {
-      await checkCredential(pasted.trim());
-      session.credential = pasted.trim();
+      const credential = await resolveCredential(pasted, (link) =>
+        pairDevice(link, undefined, session.apiUrl),
+      );
+      await checkCredential(credential, session.apiUrl);
+      session.credential = credential;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -141,7 +143,8 @@
       oninput={() => link.trim() && pair(link)}></textarea>
   {:else}
     <p class="muted">
-      If you already paired a device, paste the credential this server gave you (<code>pgc1.…</code>).
+      Paste the credential this server gave you (<code>pgc1.…</code>), or the pairing link from the QR code or
+      the browser sign-in (<code>mojapg://…</code>, <code>mobilepg://…</code>).
     </p>
     <label class="block">
       <span class="eyebrow mb-1 block">Credential</span>

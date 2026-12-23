@@ -81,7 +81,7 @@ describe('every tool, against the mock mPG API', () => {
 
   it('sends the same signed request a direct client would', async () => {
     await alice().json('list_studies');
-    const call = world.api.requests.find((r) => r.url.pathname === '/api/grades/student/courses');
+    const call = world.api.requests.filter((r) => r.url.pathname === '/api/grades/student/courses').at(-1);
     expect(call?.body).toHaveProperty('access_token');
     expect(call?.body).toHaveProperty('hash');
     expect(call?.device).toBe('alice-client-id');
