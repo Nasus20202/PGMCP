@@ -1,4 +1,5 @@
 {
+  "course_id": 15450,
   "count": 2,
   "events": [
     {
@@ -10,7 +11,9 @@
       "from_iso": "2026-12-14T08:00:00.000Z",
       "to_iso": "2026-12-14T11:00:00.000Z",
       "room": "NE Aud1L",
-      "building": "WETI B"
+      "building": "WETI B",
+      "teacher": "dr inż. Krzysztof Nowicki",
+      "teacher_id": 3069
     },
     {
       "id": 264593,
@@ -21,7 +24,9 @@
       "from_iso": "2026-12-21T11:00:00.000Z",
       "to_iso": "2026-12-21T13:00:00.000Z",
       "room": "NE Aud1L",
-      "building": "WETI B"
+      "building": "WETI B",
+      "teacher": "dr inż. Piotr Kowalczyk",
+      "teacher_id": 21694
     }
   ]
 }

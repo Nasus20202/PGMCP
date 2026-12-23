@@ -11,11 +11,11 @@ import { limitBody } from '../http/body-limit.ts';
 import type { AppEnv } from '../http/context.ts';
 import { jsonError } from '../http/errors.ts';
 import type { Logger } from '../logger.ts';
-import { checkCredential } from '../mpg/client.ts';
+import { checkCredential, login } from '../mpg/client.ts';
 import { MpgError, MpgTransportError } from '../mpg/errors.ts';
 import { pkceChallenge, timingSafeEqualText } from '../oauth/encoding.ts';
 import type { Sealer } from '../oauth/sealer.ts';
-import { clientSeal, codeSeal, type Credentials, Lifetime, refreshSeal, SealKind } from '../oauth/types.ts';
+import { clientSeal, codeSeal, type Device, Lifetime, refreshSeal, SealKind } from '../oauth/types.ts';
 
 export const OAUTH_PATHS = {
   authorize: '/oauth/authorize',
@@ -119,12 +119,21 @@ export function oauthRoutes(deps: {
     return new URL(request.redirect_uri).host;
   }
 
-  async function issueTokens(credentials: Credentials, oauthClientId: string) {
+  /** Mints the mPG access token for the device, then seals it into our access token and the device into refresh. */
+  async function issueTokens(device: Device, oauthClientId: string) {
+    const mpgAccessToken = await login(
+      device.apiUrl,
+      {
+        clientId: device.mpgClientId,
+        clientSecret: device.mpgClientSecret,
+      },
+      deps.fetch,
+    );
     return {
-      access_token: await sealer.seal(SealKind.Access, credentials, Lifetime.Access),
+      access_token: await sealer.seal(SealKind.Access, { ...device, mpgAccessToken }, Lifetime.Access),
       token_type: 'Bearer',
       expires_in: Lifetime.Access,
-      refresh_token: await sealer.seal(SealKind.Refresh, { ...credentials, oauthClientId }, Lifetime.Refresh),
+      refresh_token: await sealer.seal(SealKind.Refresh, { ...device, oauthClientId }, Lifetime.Refresh),
     };
   }
 

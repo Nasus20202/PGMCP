@@ -11,6 +11,8 @@ import { SERVER_NAME, SERVER_VERSION } from './version.ts';
 export interface Caller {
   credential: ClientCredential;
   apiUrl: string;
+  /** The mPG access token sealed into the OAuth access token, when the caller signed in with OAuth. */
+  accessToken?: string | undefined;
 }
 
 export interface McpEndpoint {
@@ -23,6 +25,7 @@ const callerExtra = z.object({
   apiUrl: z.string(),
   mpgClientId: z.string(),
   mpgClientSecret: z.string(),
+  mpgAccessToken: z.string().optional(),
   logFields: z.record(z.string(), z.unknown()),
 });
 
@@ -61,6 +64,7 @@ export function createMcpEndpoint(deps: McpEndpointDeps): McpEndpoint {
     const client = new MpgClient({
       baseUrl: extra.data.apiUrl,
       credential: { clientId: extra.data.mpgClientId, clientSecret: extra.data.mpgClientSecret },
+      accessToken: extra.data.mpgAccessToken,
       fetch: deps.fetch,
       logger,
     });
@@ -83,6 +87,7 @@ export function createMcpEndpoint(deps: McpEndpointDeps): McpEndpoint {
             apiUrl: caller.apiUrl,
             mpgClientId: caller.credential.clientId,
             mpgClientSecret: caller.credential.clientSecret,
+            ...(caller.accessToken !== undefined && { mpgAccessToken: caller.accessToken }),
             logFields,
           } satisfies z.input<typeof callerExtra>,
         },

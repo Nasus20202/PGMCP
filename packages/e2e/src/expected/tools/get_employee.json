@@ -11,7 +11,8 @@
       "position": "Adiunkt",
       "room": "NE 104",
       "phone": "+48 58 348 61 30",
-      "kind": "Stanowisko"
+      "kind": "Stanowisko",
+      "hiring_unit": "WETI"
     }
   ],
   "biography": "Zajmuje się algorytmami grafowymi."

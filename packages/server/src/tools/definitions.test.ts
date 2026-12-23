@@ -443,7 +443,7 @@ describe('tools', () => {
     ).toMatchObject({ total: 1 });
     expect(resultJson(await callTool(app, ToolName.GetNewsArticle, { id: 5009 }))).toMatchObject({
       id: 5009,
-      body: '<p>Body</p>',
+      body: 'Body',
     });
     expect(resultJson(await callTool(app, ToolName.GetNewsArticle, { id: 999 }))).toMatchObject({
       error: expect.stringContaining('No news article') as string,

@@ -129,7 +129,8 @@ describe('OAuth', () => {
     ).json<{ access_token: string; refresh_token: string; token_type: string; expires_in: number }>();
     expect(tokens.token_type).toBe('Bearer');
     expect(tokens.access_token).not.toContain('client-secret');
-    expect(api.calls.some((c) => c.url.pathname.endsWith('auth/login'))).toBe(true);
+    // One login checks the credential at consent, one mints the mPG access token sealed into the access token.
+    expect(api.calls.filter((c) => c.url.pathname.endsWith('auth/login'))).toHaveLength(2);
 
     const refreshed = await (
       await target.request(

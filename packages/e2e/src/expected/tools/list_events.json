@@ -10,7 +10,7 @@
       "all_day": false,
       "location": "Aula",
       "language": "pl",
-      "content": "<p>Gala rankingu.</p>"
+      "content": "Gala rankingu."
     },
     {
       "id": 5009,
@@ -19,7 +19,7 @@
       "end": "2027-02-01 23:59:00",
       "all_day": true,
       "language": "en",
-      "content": "<p>Open day.</p>"
+      "content": "Open day."
     }
   ]
 }

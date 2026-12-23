@@ -11,25 +11,26 @@ export const SealKind = {
 /** A registered client: the redirect URIs it may use. Sealed into the client id itself. */
 export const clientSeal = z.object({ redirectUris: z.array(z.string()).min(1) });
 
-/** The mPG credential every grant carries forward: the client id and secret of a paired device, and its API. */
-const credentials = {
+/** The paired mPG device every grant carries forward: its client id, secret and API. */
+const device = z.object({
   mpgClientId: z.string().min(1),
   mpgClientSecret: z.string().min(1),
   apiUrl: z.string().min(1),
-};
+});
 
-export const codeSeal = z.object({
-  ...credentials,
+export type Device = z.output<typeof device>;
+
+export const codeSeal = device.extend({
   oauthClientId: z.string(),
   redirectUri: z.string(),
   challenge: z.string(),
 });
 
-export const accessSeal = z.object(credentials);
+/** The access token carries the mPG access token minted for the device, so a call needs no login. */
+export const accessSeal = device.extend({ mpgAccessToken: z.string().min(1) });
 
-export const refreshSeal = z.object({ ...credentials, oauthClientId: z.string() });
-
-export type Credentials = z.output<typeof accessSeal>;
+/** The refresh token carries the device only: redeeming it mints a fresh mPG access token. */
+export const refreshSeal = device.extend({ oauthClientId: z.string() });
 
 /** Lifetimes in seconds. */
 export const Lifetime = {
