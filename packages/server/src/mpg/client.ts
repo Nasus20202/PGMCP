@@ -37,6 +37,8 @@ export interface MpgClientOptions {
   logger?: Logger;
   /** Where access tokens are cached; the module-level cache by default, a fresh one in tests. */
   tokens?: Map<string, Promise<string>>;
+  /** An access token already minted for this device (from an OAuth grant), tried before logging in. */
+  accessToken?: string | undefined;
 }
 
 /** Log fields that say why a call failed. Messages only: they never carry a credential or a token. */
@@ -63,7 +65,11 @@ async function post<T>(
 }
 
 /** The two-step login the app uses: a one-time challenge, then the client id and secret for an access token. */
-async function login(doFetch: typeof fetch, baseUrl: string, credential: ClientCredential): Promise<string> {
+export async function login(
+  baseUrl: string,
+  credential: ClientCredential,
+  doFetch: typeof fetch = fetch.bind(globalThis),
+): Promise<string> {
   const first = await post<{ sess?: string; timestamp?: string }>(doFetch, baseUrl, 'auth/initlogin', {
     client_id: credential.clientId,
   });
@@ -115,7 +121,7 @@ export async function checkCredential(
   credential: ClientCredential,
   doFetch: typeof fetch = fetch.bind(globalThis),
 ): Promise<void> {
-  await login(doFetch, baseUrl, credential);
+  await login(baseUrl, credential, doFetch);
 }
 
 /**
@@ -142,12 +148,14 @@ export class MpgClient {
   readonly #fetch: typeof fetch;
   readonly #log: Logger;
   readonly #tokens: Map<string, Promise<string>>;
+  readonly #accessToken: string | undefined;
 
   constructor(options: MpgClientOptions) {
     this.#baseUrl = options.baseUrl.replace(/\/+$/, '') + '/';
     this.#credential = options.credential;
     this.#fetch = options.fetch ?? fetch;
     this.#tokens = options.tokens ?? tokens;
+    this.#accessToken = options.accessToken;
     // The base URL is a validated API address (https, no credentials or query), so it is safe to log.
     this.#log = (options.logger ?? silentLogger).child({ api: this.#baseUrl });
   }
@@ -157,11 +165,11 @@ export class MpgClient {
   }
 
   /** The access token for this device, minted once and shared; a new login invalidates the previous one. */
-  #accessToken(): Promise<string> {
+  #cachedToken(): Promise<string> {
     const key = `${this.#baseUrl}|${this.#credential.clientId}`;
     let token = this.#tokens.get(key);
     if (!token) {
-      token = login(this.#fetch, this.#baseUrl, this.#credential);
+      token = login(this.#baseUrl, this.#credential, this.#fetch);
       this.#tokens.set(key, token);
       // A failed login must not stick: the next call tries again.
       token.catch(() => {
@@ -180,7 +188,9 @@ export class MpgClient {
       let lastError: unknown;
       for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
         try {
-          const accessToken = await this.#accessToken();
+          // The token from the OAuth grant is tried first; a failure falls back to logging in.
+          const accessToken =
+            attempt === 0 && this.#accessToken ? this.#accessToken : await this.#cachedToken();
           return await this.#call<T>(path, { ...params, access_token: accessToken });
         } catch (error) {
           if (!(error instanceof MpgError) || error.status !== 500) throw error;

@@ -1,3 +1,4 @@
+import { htmlToMarkdown } from '../html/html-markdown.ts';
 import type {
   CampusBuilding,
   CampusEmployee,
@@ -60,7 +61,7 @@ export function pickTimetableCourse(course: TimetableCourse): Record<string, unk
 }
 
 /** One class in the timetable, with times as Unix seconds and an ISO rendering. */
-export function pickTimetableEvent(event: TimetableEvent): Record<string, unknown> {
+export function pickTimetableEvent(event: TimetableEvent, teacher?: string): Record<string, unknown> {
   const from = Number(event.from_timestamp);
   const to = Number(event.to_timestamp);
   return {
@@ -73,6 +74,8 @@ export function pickTimetableEvent(event: TimetableEvent): Record<string, unknow
     to_iso: isoOf(to),
     room: event.room_name,
     building: event.building_alias,
+    teacher: teacher ?? undefined,
+    teacher_id: event.teacher_id,
     groups: event.groups ?? undefined,
   };
 }
@@ -88,6 +91,7 @@ export function pickMessage(message: MessageSummary): Record<string, unknown> {
     timestamp: Number(message.timestamp),
     date: isoOf(Number(message.timestamp)),
     read: message.read,
+    summary: message.summary ? htmlToMarkdown(message.summary) : undefined,
   };
 }
 
@@ -112,12 +116,12 @@ export function pickNews(item: NewsItem): Record<string, unknown> {
     created_at: item.created_at,
     modified_at: item.modified_at,
     author: item.author ?? undefined,
-    summary: item.subtitle,
+    summary: htmlToMarkdown(item.subtitle),
   };
 }
 
 export function pickNewsArticle(item: NewsItem): Record<string, unknown> {
-  return { ...pickNews(item), body: item.body };
+  return { ...pickNews(item), body: htmlToMarkdown(item.body) };
 }
 
 export function pickEvent(event: NewsEvent): Record<string, unknown> {
@@ -130,7 +134,7 @@ export function pickEvent(event: NewsEvent): Record<string, unknown> {
     location: event.location ?? undefined,
     location_url: event.locationUrl ?? undefined,
     language: event.lang,
-    content: event.content,
+    content: htmlToMarkdown(event.content),
   };
 }
 
@@ -186,6 +190,7 @@ export function pickEmployee(employee: CampusEmployee): Record<string, unknown> 
       room: a.room ?? undefined,
       phone: a.phone ?? undefined,
       kind: a.kind ?? undefined,
+      hiring_unit: a.hiringUnit ?? undefined,
     })),
   };
 }

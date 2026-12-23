@@ -21,6 +21,11 @@ import {
 const unixSeconds = (what: string) =>
   z.number().int().min(0).describe(`${what} as Unix seconds, e.g. from get_timetable's own output.`);
 
+const DAY_SECONDS = 86_400;
+
+/** Midnight UTC of a `YYYY-MM-DD` date, in Unix seconds. */
+const dayStart = (date: string): number => Date.parse(`${date}T00:00:00Z`) / 1000;
+
 const limit = (max: number, fallback: number) =>
   z
     .number()
@@ -87,19 +92,66 @@ export const TOOLS: ToolDefinition[] = [
     name: ToolName.GetTimetable,
     description:
       'Show classes in a time range: subject, kind (W lecture, C exercises, L lab, P project, S seminar), start ' +
-      'and end (Unix seconds and ISO), room and building. `course_id` comes from list_timetable_courses. Pass a ' +
-      'range of a day or a week; `year` and `sem` select the academic year and semester (1 winter, 2 summer).',
+      'and end (Unix seconds and ISO), room, building and teacher. Pass `from`/`to` as Unix seconds, or ' +
+      '`from_date`/`to_date` as `YYYY-MM-DD` (UTC days); `year` and `sem` default from the range. `course_id` ' +
+      'defaults to the first schedule from list_timetable_courses.',
     kind: Kind.Read,
-    input: z.object({
-      course_id: z.number().int().positive().describe('The `course_id` from list_timetable_courses.'),
-      from: unixSeconds('Start of the range'),
-      to: unixSeconds('End of the range'),
-      year: z.number().int().min(2000).max(2100).describe('Academic year, e.g. 2026.'),
-      sem: z.enum(['1', '2']).describe('Semester: 1 winter, 2 summer.'),
-    }),
-    async run({ client }, { course_id, from, to, year, sem }) {
-      const events = await client.timetable(course_id, from, to, year, Number(sem));
-      return { count: events.length, events: events.map(pickTimetableEvent) };
+    input: z
+      .object({
+        course_id: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe('The `course_id` from list_timetable_courses; defaults to the first schedule.'),
+        from: unixSeconds('Start of the range').optional(),
+        to: unixSeconds('End of the range').optional(),
+        from_date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe('Start of the range as `YYYY-MM-DD` (UTC midnight); an alternative to `from`.'),
+        to_date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe('End of the range as `YYYY-MM-DD` (UTC midnight); an alternative to `to`.'),
+        year: z
+          .number()
+          .int()
+          .min(2000)
+          .max(2100)
+          .optional()
+          .describe('Academic year, e.g. 2026; defaults from the start of the range.'),
+        sem: z.enum(['1', '2']).optional().describe('Semester: 1 winter, 2 summer; defaults from the start.'),
+      })
+      .refine((v) => v.from !== undefined || v.from_date !== undefined, {
+        message: 'Give `from` (Unix seconds) or `from_date` (YYYY-MM-DD).',
+      })
+      .refine((v) => v.to !== undefined || v.to_date !== undefined, {
+        message: 'Give `to` (Unix seconds) or `to_date` (YYYY-MM-DD).',
+      }),
+    async run({ client }, input) {
+      const from = input.from ?? dayStart(input.from_date ?? '');
+      const to = input.to ?? dayStart(input.to_date ?? '') + DAY_SECONDS - 1;
+      const courseId = input.course_id ?? (await client.timetableCourses())[0]?.id;
+      if (courseId === undefined)
+        return { count: 0, events: [], note: 'No schedule found for this account.' };
+      const start = new Date(from * 1000);
+      const year = input.year ?? start.getUTCFullYear();
+      const sem = Number(input.sem ?? (start.getUTCMonth() + 1 < 2 || start.getUTCMonth() + 1 > 8 ? 2 : 1));
+      const [events, employees] = await Promise.all([
+        client.timetable(courseId, from, to, year, sem),
+        client.employees(),
+      ]);
+      const teachers = new Map(
+        employees.map((e) => [e.personNumber, `${e.title ?? ''} ${e.firstName} ${e.lastName}`.trim()]),
+      );
+      return {
+        course_id: courseId,
+        count: events.length,
+        events: events.map((e) => pickTimetableEvent(e, teachers.get(e.teacher_id))),
+      };
     },
   }),
   defineTool({

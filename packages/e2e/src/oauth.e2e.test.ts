@@ -109,8 +109,11 @@ describe('OAuth enabled', () => {
     expect(tokens.access_token).not.toContain('alice-client-secret');
 
     const client = McpClient.bearer(world.worker, tokens.access_token);
+    world.api.requests.length = 0;
     expect(await client.json('list_studies')).toMatchObject({ count: 2 });
     expect(world.api.requests.at(-1)?.device).toBe('alice-client-id');
+    // The access token carries the mPG access token, so the call needs no login.
+    expect(world.api.requests.some((r) => r.url.pathname.endsWith('/auth/login'))).toBe(false);
 
     const refreshed = await world.worker.fetch(
       '/oauth/token',

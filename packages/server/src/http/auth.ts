@@ -39,6 +39,7 @@ export async function authenticate(headers: Headers, options: AuthOptions): Prom
     return {
       credential: { clientId: grant.mpgClientId, clientSecret: grant.mpgClientSecret },
       apiUrl: policy.validate(grant.apiUrl),
+      accessToken: grant.mpgAccessToken,
     };
   }
   const decoded = decodeCredential(credential);
