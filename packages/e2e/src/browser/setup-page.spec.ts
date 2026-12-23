@@ -81,7 +81,9 @@ test.describe('setup page (no OAuth)', () => {
       data: mcpCall('list_studies'),
     });
     expect(await response.text()).toContain('Informatyka');
-    expect(stack.api.requests.some((r) => r.url.pathname === '/api/grades/student/courses')).toBe(true);
+    expect(stack.network.api.requests.some((r) => r.url.pathname === '/api/grades/student/courses')).toBe(
+      true,
+    );
   });
 
   test('pairs a device through the browser sign-in link', async ({ page, stack }) => {
@@ -89,7 +91,7 @@ test.describe('setup page (no OAuth)', () => {
     await page.getByRole('tab', { name: 'Browser sign-in' }).click();
     await page.getByPlaceholder('mobilepg://connect?tid=…&n=…').fill(ALICE_PAIRING_LINK);
     await expect(page.getByText('✓ Credential ready')).toBeVisible();
-    expect(stack.api.requests.map((r) => r.url.pathname)).toEqual([
+    expect(stack.network.api.requests.map((r) => r.url.pathname)).toEqual([
       '/api/auth/initpairing',
       '/api/auth/pairing',
     ]);
@@ -101,7 +103,7 @@ test.describe('setup page (no OAuth)', () => {
     await page.getByPlaceholder('mobilepg://connect?tid=…&n=…').fill('https://example.com/?n=1,abc');
     await expect(page.getByRole('alert')).toContainText('not an mPG pairing link');
 
-    stack.api.pairings.length = 0;
+    stack.network.api.pairings.length = 0;
     await page.getByPlaceholder('mobilepg://connect?tid=…&n=…').fill(ALICE_PAIRING_LINK);
     await expect(page.getByRole('alert')).toContainText('expired');
 

@@ -1,6 +1,6 @@
+import { McpClient, textOf } from '@mcp-commons/e2e';
 import { describe, expect, it } from 'vitest';
 
-import { McpClient, textOf } from './mcp.ts';
 import { ALICE_CREDENTIAL, BOB_CREDENTIAL } from './mock/data.ts';
 import { useWorld } from './world.ts';
 
