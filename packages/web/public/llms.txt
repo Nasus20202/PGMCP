@@ -29,7 +29,7 @@ Generic JSON config (Claude Code's `.mcp.json` is the same):
 ```json
 {
   "mcpServers": {
-    "moja-pg": {
+    "mojapg": {
       "type": "http",
       "url": "https://<your-host>/mcp",
       "headers": {
@@ -43,7 +43,7 @@ Generic JSON config (Claude Code's `.mcp.json` is the same):
 Claude Code command:
 
 ```sh
-claude mcp add --transport http moja-pg https://<your-host>/mcp \
+claude mcp add --transport http mojapg https://<your-host>/mcp \
   --header "Authorization: Bearer <your credential>"
 ```
 
@@ -53,7 +53,7 @@ OpenCode file (`opencode.json`):
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "moja-pg": {
+    "mojapg": {
       "type": "remote",
       "url": "https://<your-host>/mcp",
       "enabled": true,
@@ -68,7 +68,7 @@ OpenCode file (`opencode.json`):
 Codex file (`~/.codex/config.toml`):
 
 ```toml
-[mcp_servers.moja-pg]
+[mcp_servers.mojapg]
 url = "https://<your-host>/mcp"
 http_headers = { "Authorization" = "Bearer <your credential>" }
 ```

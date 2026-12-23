@@ -3,7 +3,7 @@ import { API_URL_HEADER } from '@pg-mcp/shared';
 import { llmsTxtUrl, mcpEndpoint } from './constants';
 
 /** The name the server gets in agents' MCP settings. */
-const NAME = 'moja-pg';
+const NAME = 'mojapg';
 
 export interface ConnectionDetails {
   /** The mPG credential (client id and secret, encoded); absent for OAuth sign-in. */

@@ -44,7 +44,7 @@ const PROMPT = 'Call the tools you are asked to call.';
 const claudeMcpConfig = (run: ClientRun): string =>
   JSON.stringify({
     mcpServers: {
-      'moja-pg': {
+      mojapg: {
         type: 'http',
         url: run.mcpUrl,
         ...(run.credential && { headers: { Authorization: `Bearer ${run.credential}` } }),
@@ -55,7 +55,7 @@ const claudeMcpConfig = (run: ClientRun): string =>
 const claudeCode: ClientDriver = {
   name: 'Claude Code',
   command: 'claude',
-  invoker: directTools(anthropic, 'mcp__moja-pg__', loadWithToolSearch),
+  invoker: directTools(anthropic, 'mcp__mojapg__', loadWithToolSearch),
   listsAllTools: true,
   args: (run) => [
     '-p',
@@ -66,7 +66,7 @@ const claudeCode: ClientDriver = {
     '--mcp-config',
     claudeMcpConfig(run),
     '--allowedTools',
-    'mcp__moja-pg',
+    'mcp__mojapg',
   ],
   env: (run) => ({
     HOME: run.home,
@@ -91,18 +91,18 @@ const claudeCode: ClientDriver = {
  */
 const codexMcpConfig = (run: ClientRun): string[] => [
   '-c',
-  `mcp_servers.moja-pg.url="${run.mcpUrl}"`,
+  `mcp_servers.mojapg.url="${run.mcpUrl}"`,
   '-c',
-  'mcp_servers.moja-pg.default_tools_approval_mode="approve"',
+  'mcp_servers.mojapg.default_tools_approval_mode="approve"',
   '-c',
   'mcp_oauth_credentials_store="file"',
-  ...(run.credential ? ['-c', 'mcp_servers.moja-pg.bearer_token_env_var="PG_CREDENTIAL"'] : []),
+  ...(run.credential ? ['-c', 'mcp_servers.mojapg.bearer_token_env_var="PG_CREDENTIAL"'] : []),
 ];
 
 const codex: ClientDriver = {
   name: 'Codex',
   command: 'codex',
-  invoker: directTools(responses, 'mcp__moja-pg__', () => undefined),
+  invoker: directTools(responses, 'mcp__mojapg__', () => undefined),
   listsAllTools: true,
   args: (run) => [
     'exec',
@@ -121,7 +121,7 @@ const codex: ClientDriver = {
     SCRIPTED_MODEL_KEY: 'not-a-real-key',
     PG_CREDENTIAL: run.credential ?? '',
   }),
-  login: { args: (run) => ['mcp', 'login', 'moja-pg', '--no-browser', ...codexMcpConfig(run)] },
+  login: { args: (run) => ['mcp', 'login', 'mojapg', '--no-browser', ...codexMcpConfig(run)] },
 };
 
 /** opencode's configuration is read from this variable, so nothing is written to (or read from) the user's own. */
@@ -137,7 +137,7 @@ const opencodeConfig = (run: ClientRun): string =>
       },
     },
     mcp: {
-      'moja-pg': {
+      mojapg: {
         type: 'remote',
         url: run.mcpUrl,
         ...(run.credential && { headers: { Authorization: `Bearer ${run.credential}` } }),
@@ -167,7 +167,7 @@ const opencode: ClientDriver = {
       // machine (one driving these tests, say) holds. The isolated config directory gets a port of its own.
       mkdirSync(`${run.home}/.config/opencode`, { recursive: true });
       writeFileSync(`${run.home}/.config/opencode/service.json`, JSON.stringify({ port: freePort() }));
-      return ['mcp', 'auth', 'moja-pg'];
+      return ['mcp', 'auth', 'mojapg'];
     },
     // `mcp auth` starts opencode's background service, which records its process id in the state directory.
     cleanup(run) {

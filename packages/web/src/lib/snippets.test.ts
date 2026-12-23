@@ -36,7 +36,7 @@ describe('snippets', () => {
     const cfg = JSON.parse(jsonConfig({ credential: 'c', apiUrl: 'https://a.example' })) as {
       mcpServers: Record<string, unknown>;
     };
-    expect(cfg.mcpServers['moja-pg']).toEqual({
+    expect(cfg.mcpServers.mojapg).toEqual({
       type: 'http',
       url: 'https://mcp.example/mcp',
       headers: { Authorization: 'Bearer c', 'X-PG-API-URL': 'https://a.example' },
@@ -45,7 +45,7 @@ describe('snippets', () => {
 
   it('renders a Claude Code command with one --header per header', () => {
     const cmd = claudeCodeCommand({ credential: 'c', apiUrl: 'https://a.example' });
-    expect(cmd).toContain('claude mcp add --transport http moja-pg https://mcp.example/mcp');
+    expect(cmd).toContain('claude mcp add --transport http mojapg https://mcp.example/mcp');
     expect(cmd.match(/--header/g)).toHaveLength(2);
   });
 
@@ -53,7 +53,7 @@ describe('snippets', () => {
     const details = { credential: 'c', apiUrl: 'https://a.example' };
     expect(JSON.parse(opencodeConfig(details))).toMatchObject({
       mcp: {
-        'moja-pg': {
+        mojapg: {
           type: 'remote',
           url: 'https://mcp.example/mcp',
           headers: { Authorization: 'Bearer c', 'X-PG-API-URL': 'https://a.example' },
@@ -61,7 +61,7 @@ describe('snippets', () => {
       },
     });
     expect(codexConfig(details)).toBe(
-      '[mcp_servers.moja-pg]\nurl = "https://mcp.example/mcp"\n' +
+      '[mcp_servers.mojapg]\nurl = "https://mcp.example/mcp"\n' +
         'http_headers = { "Authorization" = "Bearer c", "X-PG-API-URL" = "https://a.example" }',
     );
   });
@@ -76,7 +76,7 @@ describe('snippets', () => {
     const cmd = codexCommand({ credential: 'c' });
     expect(cmd).toContain('export PG_MCP_CREDENTIAL=c');
     expect(cmd).toContain('--bearer-token-env-var PG_MCP_CREDENTIAL');
-    expect(codexCommand({})).toBe('codex mcp add moja-pg --url https://mcp.example/mcp');
+    expect(codexCommand({})).toBe('codex mcp add mojapg --url https://mcp.example/mcp');
   });
 
   it('notes the custom API only where the command cannot set the header', () => {

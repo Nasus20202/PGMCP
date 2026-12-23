@@ -1,9 +1,7 @@
 # AGENTS.md
 
-Stateless MCP server for Moja PG (mPG) on Cloudflare Workers, plus a Svelte setup page. A sister project of
-[MoodleMCP](https://github.com/Nasus20202/MoodleMCP), [NtfyMCP](https://github.com/Nasus20202/NtfyMCP) and
-[OutlookMCP](https://github.com/Nasus20202/OutlookMCP), with the same structure. See [README.md](README.md) for what
-it does and how to run and deploy it. This file is what you need to change it safely.
+Stateless MCP server for Moja PG (mPG) on Cloudflare Workers, plus a Svelte setup page. See [README.md](README.md)
+for what it does and how to run and deploy it. This file is what you need to change it safely.
 
 ## Layout
 
@@ -89,7 +87,7 @@ The client matrix is the most fragile suite, because it drives real CLIs that ch
 weekly). Known adjustments, in `src/clients/`:
 
 - Codex asks before running a tool that is not read-only, and `codex exec` cannot ask, so the driver sets
-  `mcp_servers.moja-pg.default_tools_approval_mode="approve"`.
+  `mcp_servers.mojapg.default_tools_approval_mode="approve"`.
 - opencode's `mcp auth` starts a background service on a fixed port, which an opencode already running on the machine
   holds; the driver writes a free port to the isolated `service.json` first.
 - Claude Code's sign-in is driven through its terminal UI (`claude-login.py`), which waits for the prompt's footer.
