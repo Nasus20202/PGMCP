@@ -39,8 +39,10 @@ tool to call next and where its ids come from.
 | Campus    | `list_buildings`, `list_rooms`, `search_rooms`, `list_units`, `search_employees`, `get_employee`, `find_route` |
 | News      | `list_news`, `get_news_article`, `list_events`, `get_links`                                                    |
 
-Results are trimmed to what a model needs and capped at 80,000 characters. Reading a message does not mark it read in
-Moja PG; MFA requests can only be listed, not approved.
+Results are trimmed to what a model needs and capped at 80,000 characters. Times are Warsaw time with the offset
+(`2026-12-14T09:00:00+01:00`), never UTC. Lists that take a `limit` are sorted first (timetable and events by start,
+messages and news newest first). Reading a message does not mark it read in Moja PG; MFA requests can only be listed,
+not approved.
 
 ## Configuration
 

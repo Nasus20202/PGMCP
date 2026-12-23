@@ -1,5 +1,6 @@
 import * as z from 'zod/v4';
 
+import { warsawIso, warsawIsoFromNaive } from '../mpg/time.ts';
 import { defineTool, Kind, type ToolDefinition } from './define.ts';
 import { ToolName } from './names.ts';
 import {
@@ -23,8 +24,11 @@ const unixSeconds = (what: string) =>
 
 const DAY_SECONDS = 86_400;
 
-/** Midnight UTC of a `YYYY-MM-DD` date, in Unix seconds. */
-const dayStart = (date: string): number => Date.parse(`${date}T00:00:00Z`) / 1000;
+/** Sorts a copy of `items` by `key` ascending, so a `limit` keeps the nearest or newest entries. */
+const sortedBy = <T>(items: T[], key: (item: T) => number): T[] => [...items].sort((a, b) => key(a) - key(b));
+
+/** Midnight Warsaw time of a `YYYY-MM-DD` date, in Unix seconds. */
+const dayStart = (date: string): number => Date.parse(warsawIsoFromNaive(`${date} 00:00:00`)) / 1000;
 
 const limit = (max: number, fallback: number) =>
   z
@@ -91,10 +95,10 @@ export const TOOLS: ToolDefinition[] = [
   defineTool({
     name: ToolName.GetTimetable,
     description:
-      'Show classes in a time range: subject, kind (W lecture, C exercises, L lab, P project, S seminar), start ' +
-      'and end (Unix seconds and ISO), room, building and teacher. Pass `from`/`to` as Unix seconds, or ' +
-      '`from_date`/`to_date` as `YYYY-MM-DD` (UTC days); `year` and `sem` default from the range. `course_id` ' +
-      'defaults to the first schedule from list_timetable_courses.',
+      'Show classes in a time range, nearest first: subject, kind (W lecture, C exercises, L lab, P project, ' +
+      'S seminar), start and end (Unix seconds, and Warsaw time with its offset), room, building and teacher. ' +
+      'Pass `from`/`to` as Unix seconds, or `from_date`/`to_date` as `YYYY-MM-DD` (Warsaw days); `year` and `sem` ' +
+      'default from the range. `course_id` defaults to the first schedule from list_timetable_courses.',
     kind: Kind.Read,
     input: z
       .object({
@@ -110,12 +114,12 @@ export const TOOLS: ToolDefinition[] = [
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
-          .describe('Start of the range as `YYYY-MM-DD` (UTC midnight); an alternative to `from`.'),
+          .describe('Start of the range as `YYYY-MM-DD` (Warsaw midnight); an alternative to `from`.'),
         to_date: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
-          .describe('End of the range as `YYYY-MM-DD` (UTC midnight); an alternative to `to`.'),
+          .describe('End of the range as `YYYY-MM-DD` (Warsaw midnight); an alternative to `to`.'),
         year: z
           .number()
           .int()
@@ -134,12 +138,15 @@ export const TOOLS: ToolDefinition[] = [
     async run({ client }, input) {
       const from = input.from ?? dayStart(input.from_date ?? '');
       const to = input.to ?? dayStart(input.to_date ?? '') + DAY_SECONDS - 1;
+      // `from`/`to` are Unix seconds; the date form is read as Warsaw days, so the year and semester follow it.
       const courseId = input.course_id ?? (await client.timetableCourses())[0]?.id;
       if (courseId === undefined)
         return { count: 0, events: [], note: 'No schedule found for this account.' };
-      const start = new Date(from * 1000);
-      const year = input.year ?? start.getUTCFullYear();
-      const sem = Number(input.sem ?? (start.getUTCMonth() + 1 < 2 || start.getUTCMonth() + 1 > 8 ? 2 : 1));
+      // The academic year and semester follow the Warsaw calendar date of the range's start.
+      const startDate = warsawIso(from);
+      const year = input.year ?? Number(startDate.slice(0, 4));
+      const month = Number(startDate.slice(5, 7));
+      const sem = Number(input.sem ?? (month < 2 || month > 8 ? 2 : 1));
       const [events, employees] = await Promise.all([
         client.timetable(courseId, from, to, year, sem),
         client.employees(),
@@ -147,10 +154,11 @@ export const TOOLS: ToolDefinition[] = [
       const teachers = new Map(
         employees.map((e) => [e.personNumber, `${e.title ?? ''} ${e.firstName} ${e.lastName}`.trim()]),
       );
+      const ordered = sortedBy(events, (e) => Number(e.from_timestamp));
       return {
         course_id: courseId,
-        count: events.length,
-        events: events.map((e) => pickTimetableEvent(e, teachers.get(e.teacher_id))),
+        count: ordered.length,
+        events: ordered.map((e) => pickTimetableEvent(e, teachers.get(e.teacher_id))),
       };
     },
   }),
@@ -163,7 +171,8 @@ export const TOOLS: ToolDefinition[] = [
     input: z.object({ limit: limit(100, 20), offset }),
     async run({ client }, { limit: take, offset: skip }) {
       const list = await client.messages(take, skip);
-      return { total: list.count, count: list.data.length, messages: list.data.map(pickMessage) };
+      const messages = sortedBy(list.data, (m) => -Number(m.timestamp));
+      return { total: list.count, count: messages.length, messages: messages.map(pickMessage) };
     },
   }),
   defineTool({
@@ -229,17 +238,18 @@ export const TOOLS: ToolDefinition[] = [
           (!language || n.language === language) &&
           (!text || `${n.title} ${n.subtitle ?? ''}`.toLowerCase().includes(text.toLowerCase())),
       );
+      const ordered = sortedBy(filtered, (n) => -Date.parse(warsawIsoFromNaive(n.created_at)));
       return {
-        total: filtered.length,
-        count: Math.min(filtered.length, take),
-        articles: filtered.slice(0, take).map(pickNews),
+        total: ordered.length,
+        count: Math.min(ordered.length, take),
+        articles: ordered.slice(0, take).map(pickNews),
       };
     },
   }),
   defineTool({
     name: ToolName.GetNewsArticle,
     description:
-      'Read one campus news article in full: title, dates, author and body (HTML). `id` from list_news.',
+      'Read one campus news article in full: title, dates, author and body (Markdown). `id` from list_news.',
     kind: Kind.Read,
     input: z.object({ id: z.number().int().positive().describe('The article `id` from list_news.') }),
     async run({ client }, { id }) {
@@ -252,8 +262,8 @@ export const TOOLS: ToolDefinition[] = [
   defineTool({
     name: ToolName.ListEvents,
     description:
-      'List campus events in a date range: id, title, start, end, all-day flag, location and content. Dates are ' +
-      '`YYYY-MM-DD HH:MM:SS` in local time; omit them to list every upcoming event mPG returns.',
+      'List campus events in a date range, earliest first: id, title, start and end (Warsaw time with its ' +
+      'offset), all-day flag, location and content. Omit the dates to list every upcoming event mPG returns.',
     kind: Kind.Read,
     input: z.object({
       from: z
@@ -277,10 +287,11 @@ export const TOOLS: ToolDefinition[] = [
           (!from || (e.start ?? '').slice(0, 10) >= from) &&
           (!to || (e.start ?? '').slice(0, 10) <= to),
       );
+      const ordered = sortedBy(filtered, (e) => Date.parse(warsawIsoFromNaive(e.start)));
       return {
-        total: filtered.length,
-        count: Math.min(filtered.length, take),
-        events: filtered.slice(0, take).map(pickEvent),
+        total: ordered.length,
+        count: Math.min(ordered.length, take),
+        events: ordered.slice(0, take).map(pickEvent),
       };
     },
   }),

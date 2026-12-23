@@ -1,4 +1,5 @@
 import { htmlToMarkdown } from '../html/html-markdown.ts';
+import { warsawIso, warsawIsoFromNaive } from '../mpg/time.ts';
 import type {
   CampusBuilding,
   CampusEmployee,
@@ -60,7 +61,7 @@ export function pickTimetableCourse(course: TimetableCourse): Record<string, unk
   };
 }
 
-/** One class in the timetable, with times as Unix seconds and an ISO rendering. */
+/** One class in the timetable, with times as Unix seconds and as Warsaw time with its offset. */
 export function pickTimetableEvent(event: TimetableEvent, teacher?: string): Record<string, unknown> {
   const from = Number(event.from_timestamp);
   const to = Number(event.to_timestamp);
@@ -70,8 +71,8 @@ export function pickTimetableEvent(event: TimetableEvent, teacher?: string): Rec
     kind: event.class_kind,
     from: from,
     to: to,
-    from_iso: isoOf(from),
-    to_iso: isoOf(to),
+    from_iso: warsawIso(from),
+    to_iso: warsawIso(to),
     room: event.room_name,
     building: event.building_alias,
     teacher: teacher ?? undefined,
@@ -80,7 +81,14 @@ export function pickTimetableEvent(event: TimetableEvent, teacher?: string): Rec
   };
 }
 
-const isoOf = (unixSeconds: number): string => new Date(unixSeconds * 1000).toISOString();
+/** Unix seconds as an ISO instant in Warsaw time with its offset (e.g. `2026-12-21T12:58:21+01:00`). */
+const isoOf = (unixSeconds: number): string => warsawIso(unixSeconds);
+
+/**
+ * A body mPG sends as HTML or as plain text: HTML becomes Markdown, plain text keeps its line breaks (the HTML
+ * converter would fold them into spaces).
+ */
+const textOrMarkdown = (text: string): string => (/<[a-zA-Z]/.test(text) ? htmlToMarkdown(text) : text);
 
 /** A field the API sends as a list, or as null/undefined for some records (e.g. an old semester's subjects). */
 const list = <T>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
@@ -107,7 +115,7 @@ export function pickMessageDetail(message: MessageDetail): Record<string, unknow
     timestamp: Number(message.timestamp),
     date: isoOf(Number(message.timestamp)),
     read: message.read,
-    body: message.body,
+    body: textOrMarkdown(message.body ?? ''),
   };
 }
 
@@ -116,8 +124,8 @@ export function pickNews(item: NewsItem): Record<string, unknown> {
     id: item.id,
     title: item.title,
     language: item.language,
-    created_at: item.created_at,
-    modified_at: item.modified_at,
+    created_at: warsawIsoFromNaive(item.created_at),
+    modified_at: warsawIsoFromNaive(item.modified_at),
     author: item.author ?? undefined,
     summary: htmlToMarkdown(item.subtitle ?? ''),
   };
@@ -131,15 +139,19 @@ export function pickEvent(event: NewsEvent): Record<string, unknown> {
   return {
     id: event.id,
     title: event.title,
-    start: event.start,
-    end: event.end,
-    all_day: event.allDay,
+    start: warsawIsoFromNaive(event.start),
+    end: warsawIsoFromNaive(event.end),
+    all_day: isAllDay(event),
     location: event.location ?? undefined,
     location_url: event.locationUrl ?? undefined,
     language: event.lang,
     content: htmlToMarkdown(event.content ?? ''),
   };
 }
+
+/** An event mPG flags as all-day, or one that runs the whole day (00:00 to 23:59) without saying so. */
+const isAllDay = (event: NewsEvent): boolean =>
+  event.allDay || (event.start.endsWith('00:00:00') && event.end.endsWith('23:59:00'));
 
 export function pickBuilding(building: CampusBuilding): Record<string, unknown> {
   return {

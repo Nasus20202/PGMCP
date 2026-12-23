@@ -55,9 +55,19 @@ describe('MpgClient', () => {
     expect(fake.calls.filter((x) => x.url.pathname === '/api/auth/login')).toHaveLength(2);
   });
 
-  it('explains a 500 as an unpaired device', async () => {
+  it('explains a 500 on login as an unpaired device', async () => {
+    const fake = fakeApi(() => new Response('{}', { status: 500 }));
+    await expect(client(fake).studies()).rejects.toThrow(/rejected the login.*pair it again/);
+  });
+
+  it('explains a 500 on a call as temporary, not as an unpaired device', async () => {
     const fake = api({ 'grades/student/courses': () => new Response('{}', { status: 500 }) });
-    await expect(client(fake).studies()).rejects.toThrow(/HTTP 500.*unpaired|refused the request/);
+    await expect(client(fake).studies()).rejects.toThrow(/refused the request.*temporary/);
+  });
+
+  it('rejects a body that is not a list instead of reporting no results', async () => {
+    const fake = api({ 'grades/student/courses': () => ({ message: 'unexpected' }) });
+    await expect(client(fake).studies()).rejects.toBeInstanceOf(MpgTransportError);
   });
 
   it('reports another status as it is', async () => {
