@@ -57,6 +57,14 @@ describe('pairDevice', () => {
     expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({ link: 'mojapg://?n=1,abc' });
   });
 
+  it('sends the API header when one is given', async () => {
+    const fetchMock = mockFetch(200, { credential: 'pgc1.abc' });
+    await pairDevice('mojapg://?n=1,abc', undefined, 'https://api.example.org/');
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>)['X-PG-API-URL']).toBe(
+      'https://api.example.org/',
+    );
+  });
+
   it('throws the backend message on failure', async () => {
     mockFetch(400, { error: 'mPG rejected the pairing link.' });
     await expect(pairDevice('mojapg://?n=1,abc')).rejects.toThrow('mPG rejected the pairing link.');
@@ -68,6 +76,14 @@ describe('checkCredential', () => {
     const fetchMock = mockFetch(200, { ok: true });
     await expect(checkCredential('pgc1.abc')).resolves.toBeUndefined();
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/check');
+  });
+
+  it('sends the API header when one is given', async () => {
+    const fetchMock = mockFetch(200, { ok: true });
+    await checkCredential('pgc1.abc', 'https://api.example.org/');
+    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>)['X-PG-API-URL']).toBe(
+      'https://api.example.org/',
+    );
   });
 
   it('throws the backend message on failure', async () => {

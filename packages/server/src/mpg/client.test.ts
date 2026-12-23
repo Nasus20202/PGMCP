@@ -20,7 +20,7 @@ function api(handlers: Record<string, (call: RecordedCall) => unknown>) {
 }
 
 const client = (fake: ReturnType<typeof fakeApi>) =>
-  new MpgClient({ baseUrl: TEST_API, credential: CREDENTIAL, fetch: fake.fetch });
+  new MpgClient({ baseUrl: TEST_API, credential: CREDENTIAL, fetch: fake.fetch, tokens: new Map() });
 
 describe('MpgClient', () => {
   it('logs in once and sends the access token with the signed body', async () => {

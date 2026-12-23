@@ -89,7 +89,7 @@ describe('header authentication, default API only', () => {
     await McpClient.bearer(world.worker, ALICE_CREDENTIAL).json('list_studies');
     await McpClient.bearer(world.worker, BOB_CREDENTIAL).json('list_studies');
     const devices = world.api.requests
-      .filter((r) => r.url.pathname === '/api/grades/student/courses')
+      .filter((r) => r.url.pathname === '/api/grades/student/courses' && r.device !== undefined)
       .map((r) => r.device);
     expect(devices).toEqual(['alice-client-id', 'bob-client-id']);
   });

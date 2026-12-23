@@ -59,7 +59,18 @@ test('a user pastes a credential on the consent page and the connector gets work
   await expect(page.getByText('127.0.0.1').first()).toBeVisible();
   await expect(page.getByLabel('mPG API')).toHaveValue(API_URL);
 
-  await page.getByLabel('Credential').fill(ALICE_CREDENTIAL);
+  await page.getByLabel('Credential or pairing link').fill(ALICE_CREDENTIAL);
+  await page.getByRole('button', { name: 'Allow access' }).click();
+  const access = await finish(page, clientId, redirectUri);
+  expect(await McpClient.bearer(stack.worker, access).json('list_studies')).toMatchObject({ count: 2 });
+});
+
+test('pairs a pasted mobilepg:// link and gets working tokens', async ({ page, stack }) => {
+  const { clientId, redirectUri } = await startAuthorization(page, stack);
+  await page
+    .getByLabel('Credential or pairing link')
+    .fill('mobilepg://connect?tid=todo&n=1409499%2CbKf3UgYhedEUS4FC5PWZ4GAfGZEEERZbDZ7IR%2BJcNdE%3D');
+  await expect(page.getByLabel('Credential or pairing link')).toHaveValue(/^pgc1\./);
   await page.getByRole('button', { name: 'Allow access' }).click();
   const access = await finish(page, clientId, redirectUri);
   expect(await McpClient.bearer(stack.worker, access).json('list_studies')).toMatchObject({ count: 2 });
@@ -67,7 +78,7 @@ test('a user pastes a credential on the consent page and the connector gets work
 
 test('asks again when mPG rejects the credential', async ({ page, stack }) => {
   await startAuthorization(page, stack);
-  await page.getByLabel('Credential').fill('pgc1.bm9wZQ');
+  await page.getByLabel('Credential or pairing link').fill('pgc1.bm9wZQ');
   await page.getByRole('button', { name: 'Allow access' }).click();
   await expect(page.getByRole('alert')).toHaveText('That is not an mPG credential.');
   await expect(page.getByRole('button', { name: 'Allow access' })).toBeEnabled();

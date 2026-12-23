@@ -35,6 +35,8 @@ export interface MpgClientOptions {
   credential: ClientCredential;
   fetch?: typeof fetch;
   logger?: Logger;
+  /** Where access tokens are cached; the module-level cache by default, a fresh one in tests. */
+  tokens?: Map<string, Promise<string>>;
 }
 
 /** Log fields that say why a call failed. Messages only: they never carry a credential or a token. */
@@ -121,17 +123,31 @@ export async function checkCredential(
  * requests, notification settings, news, events and the campus directory. Nothing here changes anything.
  * Cheap to create; create one per request.
  */
+/**
+ * Access tokens by device, shared across requests in this isolate. A login invalidates the device's previous token,
+ * so minting one per request would make concurrent calls fail each other; the cache keeps one live token per device.
+ * It holds no user data beyond the token itself and is gone when the isolate is.
+ */
+const tokens = new Map<string, Promise<string>>();
+
+/** How many times a call retries after a 500, waiting a little longer each time, in case another isolate logged in. */
+const RETRIES = 3;
+const RETRY_DELAY_MS = 60;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export class MpgClient {
   readonly #baseUrl: string;
   readonly #credential: ClientCredential;
   readonly #fetch: typeof fetch;
   readonly #log: Logger;
-  #token: Promise<string> | undefined;
+  readonly #tokens: Map<string, Promise<string>>;
 
   constructor(options: MpgClientOptions) {
     this.#baseUrl = options.baseUrl.replace(/\/+$/, '') + '/';
     this.#credential = options.credential;
     this.#fetch = options.fetch ?? fetch;
+    this.#tokens = options.tokens ?? tokens;
     // The base URL is a validated API address (https, no credentials or query), so it is safe to log.
     this.#log = (options.logger ?? silentLogger).child({ api: this.#baseUrl });
   }
@@ -140,22 +156,40 @@ export class MpgClient {
     return this.#baseUrl;
   }
 
-  /** The access token for this request, minted once and reused; a new login invalidates the previous one. */
+  /** The access token for this device, minted once and shared; a new login invalidates the previous one. */
   #accessToken(): Promise<string> {
-    this.#token ??= login(this.#fetch, this.#baseUrl, this.#credential);
-    return this.#token;
+    const key = `${this.#baseUrl}|${this.#credential.clientId}`;
+    let token = this.#tokens.get(key);
+    if (!token) {
+      token = login(this.#fetch, this.#baseUrl, this.#credential);
+      this.#tokens.set(key, token);
+      // A failed login must not stick: the next call tries again.
+      token.catch(() => {
+        if (this.#tokens.get(key) === token) this.#tokens.delete(key);
+      });
+    }
+    return token;
   }
 
-  /** Calls an endpoint that needs the access token; a failure re-logs in once, in case the token was rotated. */
+  /**
+   * Calls an endpoint that needs the access token. A 500 can mean the device's token was rotated by a login in
+   * another isolate (or the device was unpaired): drop the cached token, log in again and retry a few times.
+   */
   async #authed<T>(path: string, params: Record<string, ParamValue> = {}): Promise<T> {
     return this.#logged(path, async () => {
-      try {
-        return await this.#call<T>(path, { ...params, access_token: await this.#accessToken() });
-      } catch (error) {
-        if (!(error instanceof MpgError)) throw error;
-        this.#token = undefined;
-        return this.#call<T>(path, { ...params, access_token: await this.#accessToken() });
+      let lastError: unknown;
+      for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+        try {
+          const accessToken = await this.#accessToken();
+          return await this.#call<T>(path, { ...params, access_token: accessToken });
+        } catch (error) {
+          if (!(error instanceof MpgError) || error.status !== 500) throw error;
+          lastError = error;
+          this.#tokens.delete(`${this.#baseUrl}|${this.#credential.clientId}`);
+          if (attempt < RETRIES) await sleep(RETRY_DELAY_MS * (attempt + 1));
+        }
       }
+      throw lastError;
     });
   }
 
