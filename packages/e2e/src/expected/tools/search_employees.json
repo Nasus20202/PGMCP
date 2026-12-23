@@ -1,0 +1,23 @@
+{
+  "total": 1,
+  "count": 1,
+  "employees": [
+    {
+      "person_number": 24848,
+      "name": "dr Dorota Abdul-Samad",
+      "email": "dorsamad@pg.edu.pl",
+      "position": "Adiunkt",
+      "phone": "+48 58 348 61 30",
+      "website": "https://pg.edu.pl/pracownicy/dorota-abdul-samad",
+      "affiliations": [
+        {
+          "unit": "Katedra Algorytmów i Modelowania Systemów",
+          "position": "Adiunkt",
+          "room": "NE 104",
+          "phone": "+48 58 348 61 30",
+          "kind": "Stanowisko"
+        }
+      ]
+    }
+  ]
+}

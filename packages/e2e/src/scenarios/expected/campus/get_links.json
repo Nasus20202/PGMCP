@@ -1,0 +1,16 @@
+{
+  "offer": [
+    {
+      "depName": "w_arch",
+      "link": "https://ects.pg.edu.pl/pl/faculties/WA"
+    },
+    {
+      "depName": "w_eti",
+      "link": "https://ects.pg.edu.pl/pl/faculties/WETI"
+    }
+  ],
+  "guide": {
+    "pl": "https://pg.edu.pl/samodzielnik",
+    "en": "https://pg.edu.pl/en/admission"
+  }
+}

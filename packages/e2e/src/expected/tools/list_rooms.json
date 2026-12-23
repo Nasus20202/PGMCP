@@ -1,0 +1,28 @@
+{
+  "total": 2,
+  "count": 2,
+  "rooms": [
+    {
+      "id": 938,
+      "name": "NE Aud1L",
+      "building_id": 2,
+      "floor": 0,
+      "type": "Audytorium",
+      "capacity": 200,
+      "area_m2": 180.5,
+      "didactic": true,
+      "admin": "WETI"
+    },
+    {
+      "id": 939,
+      "name": "NE 104",
+      "building_id": 2,
+      "floor": 0,
+      "type": "Sala dydaktyczna",
+      "capacity": 30,
+      "area_m2": 60,
+      "didactic": true,
+      "admin": "WETI"
+    }
+  ]
+}

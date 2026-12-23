@@ -1,0 +1,17 @@
+{
+  "total": 1,
+  "count": 1,
+  "rooms": [
+    {
+      "id": 938,
+      "name": "NE Aud1L",
+      "building_id": 2,
+      "floor": 0,
+      "type": "Audytorium",
+      "capacity": 200,
+      "area_m2": 180.5,
+      "didactic": true,
+      "admin": "WETI"
+    }
+  ]
+}

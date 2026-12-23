@@ -1,0 +1,18 @@
+{
+  "count": 2,
+  "units": [
+    {
+      "id": 1,
+      "name": "Wydział Elektroniki, Telekomunikacji i Informatyki",
+      "symbol": "WETI",
+      "english_name": "Faculty of Electronics, Telecommunications and Informatics"
+    },
+    {
+      "id": 25,
+      "parent_id": 1,
+      "name": "Katedra Algorytmów i Modelowania Systemów",
+      "symbol": "KAMS",
+      "english_name": "Department of Algorithms and System Modeling"
+    }
+  ]
+}

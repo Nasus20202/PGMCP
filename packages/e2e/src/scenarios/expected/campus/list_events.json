@@ -1,0 +1,16 @@
+{
+  "total": 1,
+  "count": 1,
+  "events": [
+    {
+      "id": 5008,
+      "title": "Gala Rankingu Liceów i Techników Perspektywy 2027",
+      "start": "2027-01-13 00:00:00",
+      "end": "2027-01-13 23:59:00",
+      "all_day": false,
+      "location": "Aula",
+      "language": "pl",
+      "content": "<p>Gala rankingu.</p>"
+    }
+  ]
+}

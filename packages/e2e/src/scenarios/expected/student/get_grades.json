@@ -1,0 +1,48 @@
+{
+  "count": 2,
+  "subjects": [
+    {
+      "subject_id": 9910168,
+      "name": "Elementy bioinformatyki (E:40682W0)",
+      "ects": "2",
+      "grade": "5",
+      "grade_date": "2026-02-01",
+      "teacher": "dr inż. Krzysztof Pastuszak",
+      "accepted": true,
+      "active": false,
+      "semester": "2025/2026 - letni",
+      "classes": [
+        {
+          "type": "Wykład",
+          "type_en": "Lecture",
+          "teacher": "dr inż. Krzysztof Pastuszak",
+          "final_grade": "5",
+          "passed": true
+        },
+        {
+          "type": "Projekt",
+          "type_en": "Project",
+          "teacher": "dr hab. inż. Joanna Raczek",
+          "final_grade": "5",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "subject_id": 9910136,
+      "name": "Język angielski II (E:40017C0)",
+      "ects": "2",
+      "teacher": "mgr Joanna Pawlak-Mikuć",
+      "accepted": false,
+      "active": true,
+      "semester": "2025/2026 - letni",
+      "classes": [
+        {
+          "type": "Ćwiczenia",
+          "type_en": "Classes",
+          "teacher": "mgr Karolina Mazurowska"
+        }
+      ]
+    }
+  ]
+}

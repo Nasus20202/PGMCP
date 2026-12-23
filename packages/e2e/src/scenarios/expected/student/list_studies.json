@@ -1,0 +1,21 @@
+{
+  "count": 2,
+  "studies": [
+    {
+      "course_id": 468585,
+      "name": "Kierunek: Informatyka (WETI), II stopnia, stacjonarne, 2025/2026 - letni (obecnie sem. 2) - Aktywny",
+      "average_grade": "4,767",
+      "term": 2,
+      "ects": 30,
+      "ects_debt": 0
+    },
+    {
+      "course_id": 410643,
+      "name": "Kierunek: Informatyka (WETI), I stopnia - inżynierskie, stacjonarne, 2022/2023 - zimowy - Absolwent",
+      "average_grade": "4,628",
+      "term": 7,
+      "ects": 218,
+      "ects_debt": 0
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+<script lang="ts">
+  import type { AuthorizeContextResponse } from '@pg-mcp/shared';
+  import { onMount } from 'svelte';
+
+  import PageLayout from '../components/PageLayout.svelte';
+  import { fetchAuthorizeContext, submitConsent } from '../lib/api';
+  import { requestFields } from '../lib/consent';
+  import { onLinkClick } from '../lib/router.svelte';
+
+  const query = window.location.search;
+
+  let context = $state<AuthorizeContextResponse>();
+  let loadError = $state('');
+  let apiUrl = $state('');
+  let credential = $state('');
+  let error = $state('');
+  let busy = $state(false);
+
+  onMount(() => {
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    document.head.append(robots);
+
+    fetchAuthorizeContext(query).then(
+      (loaded) => {
+        context = loaded;
+        apiUrl = loaded.defaultApiUrl;
+      },
+      (e: unknown) => {
+        loadError = e instanceof Error ? e.message : 'Invalid authorization request.';
+      },
+    );
+    return () => robots.remove();
+  });
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    busy = true;
+    error = '';
+    try {
+      window.location.assign(await submitConsent({ ...requestFields(query), apiUrl, credential }));
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Something went wrong.';
+      busy = false;
+    }
+  }
+</script>
+
+<PageLayout>
+  <section class="card mx-auto max-w-2xl">
+    {#if loadError}
+      <h2 class="text-xl font-semibold tracking-tight">Cannot connect</h2>
+      <p class="alert alert-error" role="alert">{loadError}</p>
+      <a class="link mt-4 inline-block" href="/" onclick={onLinkClick}>Back to setup</a>
+    {:else if !context}
+      <div class="skeleton" aria-busy="true"></div>
+    {:else}
+      <h2 class="text-xl font-semibold tracking-tight">Connect your Moja PG account</h2>
+      <p class="muted mt-1">
+        <code>{context.redirectHost}</code> wants to read your grades, timetable and messages through this server,
+        as you.
+      </p>
+
+      <h3 class="eyebrow mt-5">How do I get a credential?</h3>
+      <ol class="muted mt-2 list-decimal space-y-2 pl-5">
+        <li>
+          On the <a class="link" href="/" target="_blank" rel="noopener">setup page</a>, pair a device (QR
+          code or browser sign-in).
+        </li>
+        <li>Copy the credential it shows (starts with <code>pgc1.</code>) and paste it below.</li>
+      </ol>
+
+      {#if error}<p class="alert alert-error" role="alert">{error}</p>{/if}
+
+      <form class="mt-5 space-y-4" onsubmit={submit}>
+        <label class="block space-y-1">
+          <span class="eyebrow">mPG API</span>
+          <input class="input" type="url" required spellcheck="false" bind:value={apiUrl} />
+        </label>
+        <label class="block space-y-1">
+          <span class="eyebrow">Credential</span>
+          <input
+            class="input"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="pgc1.…"
+            bind:value={credential}
+          />
+        </label>
+        <button class="btn btn-primary w-full py-2" type="submit" disabled={busy}>Allow access</button>
+      </form>
+      <p class="alert alert-note">
+        🔒 The credential is checked against mPG, then sealed into an encrypted access token for your
+        assistant. This server stores nothing.
+      </p>
+    {/if}
+  </section>
+</PageLayout>

@@ -1,0 +1,22 @@
+{
+  "total": 3,
+  "count": 2,
+  "messages": [
+    {
+      "id": 7342552,
+      "subject": "Życzenia świąteczne",
+      "from": "Moja PG",
+      "timestamp": 1797857901,
+      "date": "2026-12-21T12:58:21.000Z",
+      "read": false
+    },
+    {
+      "id": 7326268,
+      "subject": "Stypendium Województwa Pomorskiego",
+      "from": "Moja PG",
+      "timestamp": 1797415747,
+      "date": "2026-12-16T10:09:07.000Z",
+      "read": false
+    }
+  ]
+}

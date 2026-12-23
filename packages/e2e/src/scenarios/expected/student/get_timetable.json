@@ -1,0 +1,27 @@
+{
+  "count": 2,
+  "events": [
+    {
+      "id": 264592,
+      "subject": "Zespołowy projekt badawczy II",
+      "kind": "P",
+      "from": 1797235200,
+      "to": 1797246000,
+      "from_iso": "2026-12-14T08:00:00.000Z",
+      "to_iso": "2026-12-14T11:00:00.000Z",
+      "room": "NE Aud1L",
+      "building": "WETI B"
+    },
+    {
+      "id": 264593,
+      "subject": "Modelowanie i symulacja systemów",
+      "kind": "W",
+      "from": 1797850800,
+      "to": 1797858000,
+      "from_iso": "2026-12-21T11:00:00.000Z",
+      "to_iso": "2026-12-21T13:00:00.000Z",
+      "room": "NE Aud1L",
+      "building": "WETI B"
+    }
+  ]
+}

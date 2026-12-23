@@ -1,0 +1,32 @@
+{
+  "count": 2,
+  "buildings": [
+    {
+      "id": 1,
+      "name": "Gmach Główny",
+      "alias": "GG",
+      "number": "1",
+      "address": "Gdańsk ul. G. Narutowicza 11/12",
+      "lat": 54.3716273,
+      "lon": 18.6193103,
+      "floors": [
+        "0",
+        "1"
+      ],
+      "initial_floor": 0
+    },
+    {
+      "id": 2,
+      "name": "WETI B",
+      "alias": "EB",
+      "number": "2",
+      "address": "Gdańsk ul. G. Narutowicza 11/12",
+      "lat": 54.372,
+      "lon": 18.62,
+      "floors": [
+        "0"
+      ],
+      "initial_floor": 0
+    }
+  ]
+}

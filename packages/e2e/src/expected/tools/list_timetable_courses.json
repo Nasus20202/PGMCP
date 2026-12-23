@@ -1,0 +1,19 @@
+{
+  "count": 2,
+  "courses": [
+    {
+      "course_id": 15450,
+      "name": "Informatyka",
+      "study_level": "II stopnia",
+      "study_kind": "stacjonarne",
+      "department": "WETI"
+    },
+    {
+      "course_id": 17828,
+      "name": "Technologie geoinformatyczne i mobilne",
+      "study_level": "II stopnia",
+      "study_kind": "stacjonarne",
+      "department": "WETI"
+    }
+  ]
+}

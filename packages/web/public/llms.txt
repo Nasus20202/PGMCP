@@ -1,0 +1,92 @@
+# Moja PG MCP
+
+> An MCP (Model Context Protocol) server that lets an AI agent read a student's Moja PG (mPG) account at Gdańsk University of Technology: grades, timetable, dean's office messages, MFA login requests, notification settings, plus campus news, events and the campus directory. It is stateless and stores nothing: every request carries the user's own mPG credential (the client id and secret of a paired device).
+
+Once connected, an agent can answer things such as "what are my grades this semester?", "what is my timetable tomorrow?", "any new dean's office messages?", "where is room NE 104?" or "who teaches algorithms?". Everything is read-only.
+
+## Where things are
+
+These paths are relative to the server: the origin this file was served from. In the examples below, `<your-host>` stands for that origin.
+
+- `/mcp`: the MCP endpoint (Streamable HTTP). Needs a credential (header) or OAuth.
+- `/api/tools`: the tool catalogue, as JSON. Each entry has a name, a description, the arguments and whether it only reads (`readOnly`).
+- `/api/config`: JSON with `oauth` (`true` when OAuth sign-in is available) and `apiUrl` (the mPG API base URL used when none is chosen).
+- `/`: the setup page for people. It explains how to pair a device and has config snippets for common agents.
+
+## How to proceed
+
+1. Fetch `/api/config` to see whether OAuth is available and which mPG API is the default.
+2. Ask the user for their mPG credential: a string starting with `pgc1.`, produced by pairing a device on the setup page (scanning the QR code from Moja PG → Moje konto → Urządzenia mobilne → Dodaj nowe urządzenie, or signing in through the browser). If the user does not have one, send them to `/` to pair.
+3. If you need the credential and do not have it, do not ask for it in the chat. Ask the user to save it in a temporary file outside any git repository and to give you the path. Never open or print that file yourself: pass it to commands with shell substitution, such as `"$(cat PATH)"`, and delete the file afterwards. If you cannot run shell commands, use OAuth instead.
+4. Check the connection with `list_studies`, then tell the user what you can do.
+
+### Option A: static header
+
+Send the mPG credential as `Authorization: Bearer <your credential>`. `X-PG-Token: <your credential>` also works.
+
+Generic JSON config (Claude Code's `.mcp.json` is the same):
+
+```json
+{
+  "mcpServers": {
+    "moja-pg": {
+      "type": "http",
+      "url": "https://<your-host>/mcp",
+      "headers": {
+        "Authorization": "Bearer <your credential>"
+      }
+    }
+  }
+}
+```
+
+Claude Code command:
+
+```sh
+claude mcp add --transport http moja-pg https://<your-host>/mcp \
+  --header "Authorization: Bearer <your credential>"
+```
+
+OpenCode file (`opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "moja-pg": {
+      "type": "remote",
+      "url": "https://<your-host>/mcp",
+      "enabled": true,
+      "headers": {
+        "Authorization": "Bearer <your credential>"
+      }
+    }
+  }
+}
+```
+
+Codex file (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.moja-pg]
+url = "https://<your-host>/mcp"
+http_headers = { "Authorization" = "Bearer <your credential>" }
+```
+
+### Option B: OAuth
+
+If your client supports OAuth (Claude Code, Codex, opencode, ChatGPT, claude.ai connectors), add `https://<your-host>/mcp` with no header. The client opens the sign-in page on this server, where the user pastes the credential. The access token is valid for 12 hours and renewed automatically.
+
+## Tools
+
+All tools are read-only. `GET /api/tools` lists them with their arguments.
+
+| Area      | Tools |
+| --------- | ----- |
+| Studies   | `list_studies`, `get_grades` |
+| Timetable | `list_timetable_courses`, `get_timetable` |
+| Messages  | `list_deans_messages`, `get_deans_message`, `list_mfa_requests`, `get_notification_settings` |
+| Campus    | `list_buildings`, `list_rooms`, `search_rooms`, `list_units`, `search_employees`, `get_employee`, `find_route` |
+| News      | `list_news`, `get_news_article`, `list_events`, `get_links` |
+
+Start with `list_studies` (it has the `course_id` and `term` that `get_grades` takes, and the `course_id` for `get_timetable`). `list_timetable_courses` has the schedule ids `get_timetable` takes. `list_deans_messages` lists messages; `get_deans_message` reads one in full without marking it read in Moja PG.

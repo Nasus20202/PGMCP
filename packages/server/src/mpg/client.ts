@@ -1,0 +1,321 @@
+import type { ClientCredential } from '@pg-mcp/shared';
+
+import { type LogFields, type Logger, silentLogger } from '../logger.ts';
+import { MpgError, MpgTransportError } from './errors.ts';
+import { parseJson, readText, send } from './http.ts';
+import { type ParamValue, signedBody } from './sign.ts';
+import type {
+  CampusBuilding,
+  CampusEmployee,
+  CampusRoom,
+  CampusRoute,
+  CampusUnit,
+  GradeSubject,
+  GuideLinks,
+  LinkOffer,
+  MessageDetail,
+  MessageList,
+  MfaRequest,
+  NewsEvent,
+  NewsItem,
+  NotificationSettings,
+  StudyCourse,
+  TimetableCourse,
+  TimetableEvent,
+} from './types.ts';
+
+export const USER_AGENT = 'pg-mcp (+https://github.com/Nasus20202/PGMCP)';
+
+const MAX_JSON_BYTES = 8 * 1024 * 1024;
+
+export interface MpgClientOptions {
+  /** Base URL of the mPG API, e.g. https://mobile.pg.edu.pl/api/. */
+  baseUrl: string;
+  /** The client id and secret a pairing produced. */
+  credential: ClientCredential;
+  fetch?: typeof fetch;
+  logger?: Logger;
+}
+
+/** Log fields that say why a call failed. Messages only: they never carry a credential or a token. */
+function failureFields(error: Error) {
+  return { error: error.message, cause: error.cause instanceof Error ? error.cause.message : undefined };
+}
+
+/** A POST to one mPG API endpoint, signed with the app's hash. */
+async function post<T>(
+  doFetch: typeof fetch,
+  baseUrl: string,
+  path: string,
+  params: Record<string, ParamValue>,
+): Promise<T> {
+  const body = await signedBody(params);
+  const response = await send(doFetch, `${baseUrl}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT },
+    body: JSON.stringify(body),
+  });
+  const text = await readText(response, MAX_JSON_BYTES);
+  if (!response.ok) throw explain(new MpgError(response.status, path, ''), path);
+  return parseJson(text) as T;
+}
+
+/** The two-step login the app uses: a one-time challenge, then the client id and secret for an access token. */
+async function login(doFetch: typeof fetch, baseUrl: string, credential: ClientCredential): Promise<string> {
+  const first = await post<{ sess?: string; timestamp?: string }>(doFetch, baseUrl, 'auth/initlogin', {
+    client_id: credential.clientId,
+  });
+  if (!first.sess || !first.timestamp) throw new MpgTransportError('mPG did not answer the login challenge');
+  const second = await post<{ access_token?: string }>(doFetch, baseUrl, 'auth/login', {
+    client_id: credential.clientId,
+    client_secret: credential.clientSecret,
+    sess: first.sess,
+    timestamp: first.timestamp,
+  });
+  if (!second.access_token) throw new MpgTransportError('mPG did not return an access token');
+  return second.access_token;
+}
+
+/**
+ * Trades a pairing token (from the mPG app's QR code or the CAS sign-in) for the client id and secret of a new
+ * paired device. The `n` value is one-time, so this works once per QR code.
+ */
+export async function pairDevice(
+  baseUrl: string,
+  pairing: { userId: string; n: string; device: string },
+  doFetch: typeof fetch = fetch.bind(globalThis),
+): Promise<ClientCredential> {
+  const first = await post<{ sess?: string; timestamp?: string }>(doFetch, baseUrl, 'auth/initpairing', {
+    user_id: pairing.userId,
+  });
+  if (!first.sess || !first.timestamp)
+    throw new MpgTransportError('mPG did not answer the pairing challenge');
+  const second = await post<{ client_id?: string; client_secret?: string }>(
+    doFetch,
+    baseUrl,
+    'auth/pairing',
+    {
+      user_id: pairing.userId,
+      n: pairing.n,
+      sess: first.sess,
+      timestamp: first.timestamp,
+      device: pairing.device,
+    },
+  );
+  if (!second.client_id || !second.client_secret)
+    throw new MpgTransportError('mPG did not return a client id and secret');
+  return { clientId: second.client_id, clientSecret: second.client_secret };
+}
+
+/** Checks that a credential still works by logging in with it. */
+export async function checkCredential(
+  baseUrl: string,
+  credential: ClientCredential,
+  doFetch: typeof fetch = fetch.bind(globalThis),
+): Promise<void> {
+  await login(doFetch, baseUrl, credential);
+}
+
+/**
+ * The mPG API, as one paired device. It only knows the read calls below: grades, timetable, dean's messages, MFA
+ * requests, notification settings, news, events and the campus directory. Nothing here changes anything.
+ * Cheap to create; create one per request.
+ */
+export class MpgClient {
+  readonly #baseUrl: string;
+  readonly #credential: ClientCredential;
+  readonly #fetch: typeof fetch;
+  readonly #log: Logger;
+  #token: Promise<string> | undefined;
+
+  constructor(options: MpgClientOptions) {
+    this.#baseUrl = options.baseUrl.replace(/\/+$/, '') + '/';
+    this.#credential = options.credential;
+    this.#fetch = options.fetch ?? fetch;
+    // The base URL is a validated API address (https, no credentials or query), so it is safe to log.
+    this.#log = (options.logger ?? silentLogger).child({ api: this.#baseUrl });
+  }
+
+  get baseUrl(): string {
+    return this.#baseUrl;
+  }
+
+  /** The access token for this request, minted once and reused; a new login invalidates the previous one. */
+  #accessToken(): Promise<string> {
+    this.#token ??= login(this.#fetch, this.#baseUrl, this.#credential);
+    return this.#token;
+  }
+
+  /** Calls an endpoint that needs the access token; a failure re-logs in once, in case the token was rotated. */
+  async #authed<T>(path: string, params: Record<string, ParamValue> = {}): Promise<T> {
+    return this.#logged(path, async () => {
+      try {
+        return await this.#call<T>(path, { ...params, access_token: await this.#accessToken() });
+      } catch (error) {
+        if (!(error instanceof MpgError)) throw error;
+        this.#token = undefined;
+        return this.#call<T>(path, { ...params, access_token: await this.#accessToken() });
+      }
+    });
+  }
+
+  /** Calls an endpoint that needs no credential. */
+  #public<T>(path: string, params: Record<string, ParamValue> = {}): Promise<T> {
+    return this.#logged(path, () => this.#call<T>(path, params));
+  }
+
+  #call<T>(path: string, params: Record<string, ParamValue>): Promise<T> {
+    return post<T>(this.#fetch, this.#baseUrl, path, params);
+  }
+
+  /** Runs `request`, logging its outcome and time; a failure is logged by its message, which carries no secrets. */
+  async #logged<T>(op: string, request: () => Promise<T>): Promise<T> {
+    const started = Date.now();
+    try {
+      const result = await request();
+      const ms = Date.now() - started;
+      this.#log.info(`mpg ${op} ok ${ms}ms`, { op, ok: true, ms, ...sizeOf(result) });
+      return result;
+    } catch (error) {
+      const ms = Date.now() - started;
+      this.#log.warn(`mpg ${op} failed ${ms}ms`, {
+        op,
+        ok: false,
+        ms,
+        ...failureFields(error as Error),
+      });
+      throw error;
+    }
+  }
+
+  // ---- grades ---------------------------------------------------------------------------------------------
+
+  /** The user's courses of study, with averages and ECTS totals. */
+  studies(): Promise<StudyCourse[]> {
+    return this.#authed('grades/student/courses');
+  }
+
+  /** The subjects and grades of one course of study. */
+  grades(courseId: number, termNumber: number): Promise<GradeSubject[]> {
+    return this.#authed('grades/student/classes', { course_id: courseId, term_number: termNumber });
+  }
+
+  // ---- timetable ------------------------------------------------------------------------------------------
+
+  /** The schedules the user may view (one per course of study). */
+  timetableCourses(): Promise<TimetableCourse[]> {
+    return this.#authed('timetable/student/courses');
+  }
+
+  /** Classes in a time range, in Unix seconds. */
+  timetable(
+    courseId: number,
+    from: number,
+    to: number,
+    year: number,
+    sem: number,
+  ): Promise<TimetableEvent[]> {
+    return this.#authed('timetable/student/timetable', {
+      course_id: courseId,
+      from_timestamp: from,
+      to_timestamp: to,
+      year,
+      sem,
+    });
+  }
+
+  // ---- dean's office --------------------------------------------------------------------------------------
+
+  messages(limit: number, offset: number): Promise<MessageList> {
+    return this.#authed('messages/all', { limit, offset });
+  }
+
+  message(id: number): Promise<MessageDetail> {
+    return this.#authed('messages/detail', { id });
+  }
+
+  // ---- account --------------------------------------------------------------------------------------------
+
+  mfaRequests(): Promise<MfaRequest> {
+    return this.#authed('login/mfa/requests');
+  }
+
+  notificationSettings(): Promise<NotificationSettings> {
+    return this.#authed('notifications/user-settings');
+  }
+
+  // ---- news and events ------------------------------------------------------------------------------------
+
+  news(): Promise<NewsItem[]> {
+    return this.#public('news/');
+  }
+
+  events(): Promise<NewsEvent[]> {
+    return this.#public('news/events');
+  }
+
+  // ---- campus ---------------------------------------------------------------------------------------------
+
+  buildings(): Promise<CampusBuilding[]> {
+    return this.#public('campus/buildings');
+  }
+
+  rooms(): Promise<CampusRoom[]> {
+    return this.#public('campus/rooms');
+  }
+
+  units(): Promise<CampusUnit[]> {
+    return this.#public('campus/units');
+  }
+
+  employees(): Promise<CampusEmployee[]> {
+    return this.#public('campus/employees');
+  }
+
+  navigate(
+    fromBuilding: number,
+    fromRoom: number,
+    toBuilding: number,
+    toRoom: number,
+  ): Promise<CampusRoute[]> {
+    return this.#public('campus/navigate', {
+      fromB: fromBuilding,
+      fromR: fromRoom,
+      toB: toBuilding,
+      toR: toRoom,
+    });
+  }
+
+  // ---- links ----------------------------------------------------------------------------------------------
+
+  offerLinks(): Promise<LinkOffer[]> {
+    return this.#public('links/offer');
+  }
+
+  guideLinks(): Promise<GuideLinks> {
+    return this.#public('links/guide');
+  }
+}
+
+/** A short, non-sensitive description of a result for the log: how many items, or how many bytes. */
+function sizeOf(result: unknown): LogFields {
+  if (Array.isArray(result)) return { items: result.length };
+  if (typeof result === 'object' && result !== null) {
+    const data = (result as { data?: unknown }).data;
+    return Array.isArray(data) ? { items: data.length } : {};
+  }
+  return {};
+}
+
+/** Turns an API failure into a message a model can act on. */
+function explain(error: MpgError, path: string): MpgError {
+  if (error.status === 500) {
+    return new MpgError(
+      error.status,
+      path,
+      'The mPG API refused the request (HTTP 500). The device may have been unpaired in Moja PG (Moje konto → ' +
+        'Urządzenia mobilne); pair it again on the setup page.',
+    );
+  }
+  return new MpgError(error.status, path, `The mPG API returned HTTP ${error.status}.`);
+}
