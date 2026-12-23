@@ -18,6 +18,14 @@ describe('parsePairingLink', () => {
     ).toEqual({ userId: '1409499', n: 'G+9OTh/UgFEW+2EaIg0J3LWzEMfSNXdzA0lMcKy5rOE=' });
   });
 
+  it('accepts the exact link the CAS connect page redirects to', () => {
+    expect(
+      parsePairingLink(
+        'mobilepg://connect?tid=todo&n=1409499%2Cs5jBtSFuVuJX4lubF0Vc8YJ%2FSYrUQejeE7oK0O19tHk%3D',
+      ),
+    ).toEqual({ userId: '1409499', n: 's5jBtSFuVuJX4lubF0Vc8YJ/SYrUQejeE7oK0O19tHk=' });
+  });
+
   it('accepts a trailing fragment and the scheme in any case', () => {
     expect(parsePairingLink('MOJAPG://?n=1,abc#x')).toEqual({ userId: '1', n: 'abc' });
   });

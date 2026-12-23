@@ -70,8 +70,7 @@
     <button
       role="tab"
       aria-selected={tab === 'qr'}
-      class="tab"
-      class:tab-active={tab === 'qr'}
+      class={['tab', { 'tab-active': tab === 'qr' }]}
       onclick={() => (tab = 'qr')}
     >
       QR screenshot
@@ -79,8 +78,7 @@
     <button
       role="tab"
       aria-selected={tab === 'browser'}
-      class="tab"
-      class:tab-active={tab === 'browser'}
+      class={['tab', { 'tab-active': tab === 'browser' }]}
       onclick={() => (tab = 'browser')}
     >
       Browser sign-in
@@ -88,8 +86,7 @@
     <button
       role="tab"
       aria-selected={tab === 'paste'}
-      class="tab"
-      class:tab-active={tab === 'paste'}
+      class={['tab', { 'tab-active': tab === 'paste' }]}
       onclick={() => (tab = 'paste')}
     >
       Paste a credential
