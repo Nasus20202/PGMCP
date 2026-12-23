@@ -307,6 +307,7 @@ describe('tools', () => {
   it('list_studies', async () => {
     const { app } = fake();
     expect(resultJson(await callTool(app, ToolName.ListStudies))).toEqual({
+      total: 1,
       count: 1,
       studies: [
         {
@@ -326,6 +327,7 @@ describe('tools', () => {
     expect(
       resultJson(await callTool(app, ToolName.GetGrades, { course_id: 468585, term_number: 2 })),
     ).toEqual({
+      total: 1,
       count: 1,
       subjects: [
         {
@@ -355,6 +357,7 @@ describe('tools', () => {
   it('list_timetable_courses', async () => {
     const { app } = fake();
     expect(resultJson(await callTool(app, ToolName.ListTimetableCourses))).toEqual({
+      total: 1,
       count: 1,
       courses: [
         {
@@ -436,7 +439,12 @@ describe('tools', () => {
 
   it('list_mfa_requests with none and with one', async () => {
     const { app } = fake();
-    expect(resultJson(await callTool(app, ToolName.ListMfaRequests))).toEqual({ pending: 0, requests: [] });
+    expect(resultJson(await callTool(app, ToolName.ListMfaRequests))).toEqual({
+      pending: 0,
+      total: 0,
+      count: 0,
+      requests: [],
+    });
     const one = setup((call) => {
       const fixed = login(call);
       if (fixed) return fixed;
@@ -451,6 +459,8 @@ describe('tools', () => {
   it('get_notification_settings', async () => {
     const { app } = fake();
     expect(resultJson(await callTool(app, ToolName.GetNotificationSettings))).toEqual({
+      total: 1,
+      count: 1,
       items: [{ group: 'grade', allowed: true }],
     });
   });

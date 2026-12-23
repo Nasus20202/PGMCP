@@ -94,6 +94,7 @@ describe('/mcp tools', () => {
     });
     const reply = await callTool(app, ToolName.ListStudies);
     expect(resultJson(reply)).toEqual({
+      total: 1,
       count: 1,
       studies: [{ course_id: 1, name: 'Informatyka', average_grade: '4,7', term: 2, ects: 30, ects_debt: 0 }],
     });

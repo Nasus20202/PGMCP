@@ -1,3 +1,4 @@
+import { listResult, notFound } from '@mcp-commons/worker';
 import * as z from 'zod/v4';
 
 import { warsawIso, warsawIsoFromNaive } from '../mpg/time.ts';
@@ -58,7 +59,7 @@ export const TOOLS: ToolDefinition[] = [
     input: z.object({}),
     async run({ client }) {
       const studies = await client.studies();
-      return { count: studies.length, studies: studies.map(pickStudy) };
+      return listResult('studies', studies.map(pickStudy));
     },
   }),
   defineTool({
@@ -78,7 +79,7 @@ export const TOOLS: ToolDefinition[] = [
     }),
     async run({ client }, { course_id, term_number }) {
       const subjects = await client.grades(course_id, term_number);
-      return { count: subjects.length, subjects: subjects.map(pickGrade) };
+      return listResult('subjects', subjects.map(pickGrade));
     },
   }),
   defineTool({
@@ -89,7 +90,7 @@ export const TOOLS: ToolDefinition[] = [
     input: z.object({}),
     async run({ client }) {
       const courses = await client.timetableCourses();
-      return { count: courses.length, courses: courses.map(pickTimetableCourse) };
+      return listResult('courses', courses.map(pickTimetableCourse));
     },
   }),
   defineTool({
@@ -141,7 +142,7 @@ export const TOOLS: ToolDefinition[] = [
       // `from`/`to` are Unix seconds; the date form is read as Warsaw days, so the year and semester follow it.
       const courseId = input.course_id ?? (await client.timetableCourses())[0]?.id;
       if (courseId === undefined)
-        return { count: 0, events: [], note: 'No schedule found for this account.' };
+        return { ...listResult('events', []), note: 'No schedule found for this account.' };
       // The academic year and semester follow the Warsaw calendar date of the range's start.
       const startDate = warsawIso(from);
       const year = input.year ?? Number(startDate.slice(0, 4));
@@ -157,8 +158,10 @@ export const TOOLS: ToolDefinition[] = [
       const ordered = sortedBy(events, (e) => Number(e.from_timestamp));
       return {
         course_id: courseId,
-        count: ordered.length,
-        events: ordered.map((e) => pickTimetableEvent(e, teachers.get(e.teacher_id))),
+        ...listResult(
+          'events',
+          ordered.map((e) => pickTimetableEvent(e, teachers.get(e.teacher_id))),
+        ),
       };
     },
   }),
@@ -172,7 +175,7 @@ export const TOOLS: ToolDefinition[] = [
     async run({ client }, { limit: take, offset: skip }) {
       const list = await client.messages(take, skip);
       const messages = sortedBy(list.data, (m) => -Number(m.timestamp));
-      return { total: list.count, count: messages.length, messages: messages.map(pickMessage) };
+      return listResult('messages', messages.map(pickMessage), list.count);
     },
   }),
   defineTool({
@@ -197,7 +200,7 @@ export const TOOLS: ToolDefinition[] = [
     input: z.object({}),
     async run({ client }) {
       const request = await client.mfaRequests();
-      if (request.error || !request.token) return { pending: 0, requests: [] };
+      if (request.error || !request.token) return { pending: 0, ...listResult('requests', []) };
       return {
         pending: 1,
         requests: [{ token: request.token, user_agent: request.userAgent ?? undefined }],
@@ -212,12 +215,11 @@ export const TOOLS: ToolDefinition[] = [
     input: z.object({}),
     async run({ client }) {
       const settings = await client.notificationSettings();
-      return {
-        items: (Array.isArray(settings.items) ? settings.items : []).map((i) => ({
-          group: i.groupName,
-          allowed: i.isAllowed,
-        })),
-      };
+      const items = (Array.isArray(settings.items) ? settings.items : []).map((i) => ({
+        group: i.groupName,
+        allowed: i.isAllowed,
+      }));
+      return listResult('items', items);
     },
   }),
   defineTool({
@@ -239,11 +241,7 @@ export const TOOLS: ToolDefinition[] = [
           (!text || `${n.title} ${n.subtitle ?? ''}`.toLowerCase().includes(text.toLowerCase())),
       );
       const ordered = sortedBy(filtered, (n) => -Date.parse(warsawIsoFromNaive(n.created_at)));
-      return {
-        total: ordered.length,
-        count: Math.min(ordered.length, take),
-        articles: ordered.slice(0, take).map(pickNews),
-      };
+      return listResult('articles', ordered.slice(0, take).map(pickNews), ordered.length);
     },
   }),
   defineTool({
@@ -255,7 +253,7 @@ export const TOOLS: ToolDefinition[] = [
     async run({ client }, { id }) {
       const items = await client.news();
       const item = items.find((n) => n.id === id);
-      if (!item) return { error: `No news article with id ${id}. Use list_news to find one.` };
+      if (!item) return notFound(`No news article with id ${id}. Use list_news to find one.`);
       return pickNewsArticle(item);
     },
   }),
@@ -288,11 +286,7 @@ export const TOOLS: ToolDefinition[] = [
           (!to || (e.start ?? '').slice(0, 10) <= to),
       );
       const ordered = sortedBy(filtered, (e) => Date.parse(warsawIsoFromNaive(e.start)));
-      return {
-        total: ordered.length,
-        count: Math.min(ordered.length, take),
-        events: ordered.slice(0, take).map(pickEvent),
-      };
+      return listResult('events', ordered.slice(0, take).map(pickEvent), ordered.length);
     },
   }),
   defineTool({
@@ -315,7 +309,7 @@ export const TOOLS: ToolDefinition[] = [
             .toLowerCase()
             .includes(text.toLowerCase()),
       );
-      return { count: filtered.length, buildings: filtered.map(pickBuilding) };
+      return listResult('buildings', filtered.map(pickBuilding));
     },
   }),
   defineTool({
@@ -341,11 +335,7 @@ export const TOOLS: ToolDefinition[] = [
           (!building_id || r.building_id === building_id) &&
           (didactic === undefined || r.is_didactic === didactic),
       );
-      return {
-        total: filtered.length,
-        count: Math.min(filtered.length, take),
-        rooms: filtered.slice(0, take).map(pickRoom),
-      };
+      return listResult('rooms', filtered.slice(0, take).map(pickRoom), filtered.length);
     },
   }),
   defineTool({
@@ -364,11 +354,7 @@ export const TOOLS: ToolDefinition[] = [
       const filtered = rooms.filter((r) =>
         `${r.name ?? ''} ${r.basic_use_type ?? ''} ${r.room_admin ?? ''}`.toLowerCase().includes(needle),
       );
-      return {
-        total: filtered.length,
-        count: Math.min(filtered.length, take),
-        rooms: filtered.slice(0, take).map(pickRoom),
-      };
+      return listResult('rooms', filtered.slice(0, take).map(pickRoom), filtered.length);
     },
   }),
   defineTool({
@@ -387,7 +373,7 @@ export const TOOLS: ToolDefinition[] = [
           !text ||
           `${u.name} ${u.engName ?? ''} ${u.symbol ?? ''}`.toLowerCase().includes(text.toLowerCase()),
       );
-      return { count: filtered.length, units: filtered.map(pickUnit) };
+      return listResult('units', filtered.map(pickUnit));
     },
   }),
   defineTool({
@@ -409,11 +395,7 @@ export const TOOLS: ToolDefinition[] = [
           .toLowerCase()
           .includes(needle);
       });
-      return {
-        total: filtered.length,
-        count: Math.min(filtered.length, take),
-        employees: filtered.slice(0, take).map(pickEmployee),
-      };
+      return listResult('employees', filtered.slice(0, take).map(pickEmployee), filtered.length);
     },
   }),
   defineTool({
@@ -429,7 +411,7 @@ export const TOOLS: ToolDefinition[] = [
       const employees = await client.employees();
       const employee = employees.find((e) => e.personNumber === person_number);
       if (!employee)
-        return { error: `No employee with person number ${person_number}. Use search_employees.` };
+        return notFound(`No employee with person number ${person_number}. Use search_employees.`);
       return {
         ...pickEmployee(employee),
         biography: employee.biography_note ?? undefined,
@@ -455,7 +437,7 @@ export const TOOLS: ToolDefinition[] = [
     }),
     async run({ client }, { from_building, from_room, to_building, to_room }) {
       const routes = await client.navigate(from_building, from_room, to_building, to_room);
-      return { count: routes.length, routes };
+      return listResult('routes', routes);
     },
   }),
   defineTool({
