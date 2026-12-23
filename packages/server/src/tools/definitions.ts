@@ -204,7 +204,10 @@ export const TOOLS: ToolDefinition[] = [
     async run({ client }) {
       const settings = await client.notificationSettings();
       return {
-        items: (settings.items ?? []).map((i) => ({ group: i.groupName, allowed: i.isAllowed })),
+        items: (Array.isArray(settings.items) ? settings.items : []).map((i) => ({
+          group: i.groupName,
+          allowed: i.isAllowed,
+        })),
       };
     },
   }),
@@ -224,7 +227,7 @@ export const TOOLS: ToolDefinition[] = [
       const filtered = items.filter(
         (n) =>
           (!language || n.language === language) &&
-          (!text || `${n.title} ${n.subtitle}`.toLowerCase().includes(text.toLowerCase())),
+          (!text || `${n.title} ${n.subtitle ?? ''}`.toLowerCase().includes(text.toLowerCase())),
       );
       return {
         total: filtered.length,
@@ -271,8 +274,8 @@ export const TOOLS: ToolDefinition[] = [
       const filtered = events.filter(
         (e) =>
           (!language || e.lang === language) &&
-          (!from || e.start.slice(0, 10) >= from) &&
-          (!to || e.start.slice(0, 10) <= to),
+          (!from || (e.start ?? '').slice(0, 10) >= from) &&
+          (!to || (e.start ?? '').slice(0, 10) <= to),
       );
       return {
         total: filtered.length,
@@ -296,7 +299,10 @@ export const TOOLS: ToolDefinition[] = [
       const buildings = await client.buildings();
       const filtered = buildings.filter(
         (b) =>
-          !text || `${b.name} ${b.alias} ${b.number} ${b.address}`.toLowerCase().includes(text.toLowerCase()),
+          !text ||
+          `${b.name} ${b.alias ?? ''} ${b.number ?? ''} ${b.address ?? ''}`
+            .toLowerCase()
+            .includes(text.toLowerCase()),
       );
       return { count: filtered.length, buildings: filtered.map(pickBuilding) };
     },
@@ -345,7 +351,7 @@ export const TOOLS: ToolDefinition[] = [
       const rooms = await client.rooms();
       const needle = text.toLowerCase();
       const filtered = rooms.filter((r) =>
-        `${r.name} ${r.basic_use_type ?? ''} ${r.room_admin ?? ''}`.toLowerCase().includes(needle),
+        `${r.name ?? ''} ${r.basic_use_type ?? ''} ${r.room_admin ?? ''}`.toLowerCase().includes(needle),
       );
       return {
         total: filtered.length,
@@ -366,7 +372,9 @@ export const TOOLS: ToolDefinition[] = [
     async run({ client }, { query: text }) {
       const units = await client.units();
       const filtered = units.filter(
-        (u) => !text || `${u.name} ${u.engName ?? ''} ${u.symbol}`.toLowerCase().includes(text.toLowerCase()),
+        (u) =>
+          !text ||
+          `${u.name} ${u.engName ?? ''} ${u.symbol ?? ''}`.toLowerCase().includes(text.toLowerCase()),
       );
       return { count: filtered.length, units: filtered.map(pickUnit) };
     },
@@ -386,7 +394,7 @@ export const TOOLS: ToolDefinition[] = [
       const needle = text.toLowerCase();
       const filtered = employees.filter((e) => {
         const units = (e.affiliation ?? []).map((a) => `${a.unit ?? ''} ${a.hiringUnit ?? ''}`).join(' ');
-        return `${e.firstName} ${e.lastName} ${e.title ?? ''} ${e.email ?? ''} ${e.preferred_position ?? ''} ${units}`
+        return `${e.firstName ?? ''} ${e.lastName ?? ''} ${e.title ?? ''} ${e.email ?? ''} ${e.preferred_position ?? ''} ${units}`
           .toLowerCase()
           .includes(needle);
       });

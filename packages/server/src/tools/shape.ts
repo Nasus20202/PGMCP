@@ -38,13 +38,13 @@ export function pickGrade(subject: GradeSubject): Record<string, unknown> {
     accepted: subject.acceptedGrade,
     active: subject.active,
     semester: subject.semester,
-    classes: subject.classes.map((c) => ({
+    classes: list(subject.classes).map((c) => ({
       type: c.type,
       type_en: c.typeEn,
       teacher: c.teacher,
       final_grade: c.gradeFinale ?? undefined,
       passed: c.passed ?? undefined,
-      partial_grades: c.partialGrades.length > 0 ? c.partialGrades : undefined,
+      partial_grades: list(c.partialGrades).length > 0 ? c.partialGrades : undefined,
     })),
   };
 }
@@ -82,6 +82,9 @@ export function pickTimetableEvent(event: TimetableEvent, teacher?: string): Rec
 
 const isoOf = (unixSeconds: number): string => new Date(unixSeconds * 1000).toISOString();
 
+/** A field the API sends as a list, or as null/undefined for some records (e.g. an old semester's subjects). */
+const list = <T>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
+
 /** A message in the list. */
 export function pickMessage(message: MessageSummary): Record<string, unknown> {
   return {
@@ -116,12 +119,12 @@ export function pickNews(item: NewsItem): Record<string, unknown> {
     created_at: item.created_at,
     modified_at: item.modified_at,
     author: item.author ?? undefined,
-    summary: htmlToMarkdown(item.subtitle),
+    summary: htmlToMarkdown(item.subtitle ?? ''),
   };
 }
 
 export function pickNewsArticle(item: NewsItem): Record<string, unknown> {
-  return { ...pickNews(item), body: htmlToMarkdown(item.body) };
+  return { ...pickNews(item), body: htmlToMarkdown(item.body ?? '') };
 }
 
 export function pickEvent(event: NewsEvent): Record<string, unknown> {
@@ -134,7 +137,7 @@ export function pickEvent(event: NewsEvent): Record<string, unknown> {
     location: event.location ?? undefined,
     location_url: event.locationUrl ?? undefined,
     language: event.lang,
-    content: htmlToMarkdown(event.content),
+    content: htmlToMarkdown(event.content ?? ''),
   };
 }
 
@@ -147,7 +150,7 @@ export function pickBuilding(building: CampusBuilding): Record<string, unknown> 
     address: building.address,
     lat: Number(building.lat),
     lon: Number(building.lon),
-    floors: building.floors.map((f) => f.name),
+    floors: list(building.floors).map((f) => f.name),
     initial_floor: building.initial_floor,
   };
 }
@@ -184,7 +187,7 @@ export function pickEmployee(employee: CampusEmployee): Record<string, unknown> 
     position: employee.preferred_position ?? undefined,
     phone: employee.preferred_phone ?? undefined,
     website: employee.website_url ?? undefined,
-    affiliations: (employee.affiliation ?? []).map((a) => ({
+    affiliations: list(employee.affiliation).map((a) => ({
       unit: a.unit ?? undefined,
       position: a.position ?? undefined,
       room: a.room ?? undefined,

@@ -15,7 +15,7 @@ export interface GradeClass {
   teacher: string;
   gradeFinale: string | null;
   passed: boolean | null;
-  partialGrades: unknown[];
+  partialGrades: unknown[] | null;
 }
 
 export interface GradeSubject {
@@ -28,7 +28,7 @@ export interface GradeSubject {
   acceptedGrade: boolean;
   active: boolean;
   semester: string;
-  classes: GradeClass[];
+  classes: GradeClass[] | null;
 }
 
 export interface TimetableCourse {
@@ -92,7 +92,7 @@ export interface NotificationSetting {
 }
 
 export interface NotificationSettings {
-  items?: NotificationSetting[];
+  items?: NotificationSetting[] | null;
 }
 
 export interface NewsItem {
@@ -101,7 +101,7 @@ export interface NewsItem {
   modified_at: string;
   language: string;
   title: string;
-  subtitle: string;
+  subtitle: string | null;
   body: string;
   author: string | null;
   image: string | null;
@@ -115,7 +115,7 @@ export interface NewsEvent {
   end: string;
   title: string;
   color: string;
-  content: string;
+  content: string | null;
   location: string | null;
   locationUrl: string | null;
   image: string | null;
@@ -138,7 +138,7 @@ export interface CampusBuilding {
   lon: string;
   x: number;
   y: number;
-  floors: CampusFloor[];
+  floors: CampusFloor[] | null;
   initial_floor: number;
 }
 
