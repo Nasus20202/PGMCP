@@ -5,10 +5,6 @@ agent read a student's grades, timetable and dean's office messages, plus campus
 directory. It is stateless: every request carries the user's own mPG credential (the client id and secret of a paired
 device), and nothing is stored.
 
-A sister project of [MoodleMCP](https://github.com/Nasus20202/MoodleMCP),
-[NtfyMCP](https://github.com/Nasus20202/NtfyMCP) and [OutlookMCP](https://github.com/Nasus20202/OutlookMCP), with the
-same structure.
-
 ## Connect an agent
 
 Add a remote MCP server (Streamable HTTP) at `https://<your-host>/mcp`, and authenticate in one of two ways. Both end

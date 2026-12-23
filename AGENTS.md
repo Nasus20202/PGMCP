@@ -1,9 +1,7 @@
 # AGENTS.md
 
-Stateless MCP server for Moja PG (mPG) on Cloudflare Workers, plus a Svelte setup page. A sister project of
-[MoodleMCP](https://github.com/Nasus20202/MoodleMCP), [NtfyMCP](https://github.com/Nasus20202/NtfyMCP) and
-[OutlookMCP](https://github.com/Nasus20202/OutlookMCP), with the same structure. See [README.md](README.md) for what
-it does and how to run and deploy it. This file is what you need to change it safely.
+Stateless MCP server for Moja PG (mPG) on Cloudflare Workers, plus a Svelte setup page. See [README.md](README.md)
+for what it does and how to run and deploy it. This file is what you need to change it safely.
 
 ## Layout
 
