@@ -16,7 +16,10 @@ pnpm workspaces, TypeScript throughout (Node and pnpm versions are pinned in `.n
   and `POST /oauth/authorize` are its JSON backend). `public/_headers` gives it a no-framing CSP.
 - `packages/e2e`: end-to-end tests. They run the bundled Worker in workerd (Miniflare) with the outbound network
   replaced by a mock mPG API (`src/mock/api.ts`, faithful to the real one: signed POSTs, the login handshake and a new
-  login invalidating the old token, generic 500s); `src/worker.ts` boots it, `src/world.ts` is the per-suite setup.
+  login invalidating the old token, generic 500s); `src/world.ts` is the per-suite setup. The harness itself
+  (workerd runner, MCP client, fake model, agent drivers, browser stack, expected files) comes from
+  `@mcp-commons/e2e`; the web shell and config snippets come from `@mcp-commons/web`. Both are git dependencies on
+  `Nasus20202/MCPCommons` pinned by Renovate; only provider-specific code lives here.
   Browser tests (Playwright, `src/browser/*.spec.ts`, `pnpm test:browser`) drive the built setup page and consent
   page against the same stack. Client tests (`src/clients/*.client.test.ts`, `pnpm test:clients`, a CI job per CLI)
   run the real Claude Code, Codex and opencode CLIs against the Worker, with the credential configured, through OAuth
@@ -33,7 +36,7 @@ pnpm workspaces, TypeScript throughout (Node and pnpm versions are pinned in `.n
 pnpm check           # ESLint + Prettier + typecheck + unit tests with coverage + e2e: run before finishing any change
 pnpm format          # eslint --fix and prettier --write
 pnpm test:coverage   # the unit tests alone, with the coverage report (coverage/index.html)
-pnpm test:browser    # Playwright; not part of check
+pnpm test:browser    # Playwright; not part of check (needs NODE_OPTIONS=--experimental-strip-private-modules, set in the script)
 pnpm test:clients    # real coding-agent CLIs against the Worker; not part of check
 pnpm test:scenarios  # scenarios against the mock mPG API; not part of check
 pnpm types           # regenerate packages/server/worker-configuration.d.ts after editing wrangler.jsonc

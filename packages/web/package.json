@@ -12,7 +12,7 @@
     "@pg-mcp/shared": "workspace:*",
     "svelte": "5.63.0",
     "zxing-wasm": "3.1.9",
-    "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:^0.1.2&path:/packages/web"
+    "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:^0.1.3&path:/packages/web"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",
