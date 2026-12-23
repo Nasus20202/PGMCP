@@ -16,7 +16,7 @@
     "@types/qrcode": "1.5.6",
     "miniflare": "5.20261216.0",
     "qrcode": "1.5.4",
-    "@mcp-commons/e2e": "github:Nasus20202/MCPCommons#semver:^1.14.0&path:/packages/e2e"
+    "@mcp-commons/e2e": "github:Nasus20202/MCPCommons#semver:^1.16.0&path:/packages/e2e"
   },
   "dependencies": {
     "@pg-mcp/shared": "workspace:*"
