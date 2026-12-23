@@ -235,43 +235,48 @@ export class MpgClient {
   // ---- grades ---------------------------------------------------------------------------------------------
 
   /** The user's courses of study, with averages and ECTS totals. */
-  studies(): Promise<StudyCourse[]> {
-    return this.#authed('grades/student/courses');
+  async studies(): Promise<StudyCourse[]> {
+    return asArray<StudyCourse>(await this.#authed('grades/student/courses'));
   }
 
   /** The subjects and grades of one course of study. */
-  grades(courseId: number, termNumber: number): Promise<GradeSubject[]> {
-    return this.#authed('grades/student/classes', { course_id: courseId, term_number: termNumber });
+  async grades(courseId: number, termNumber: number): Promise<GradeSubject[]> {
+    return asArray<GradeSubject>(
+      await this.#authed('grades/student/classes', { course_id: courseId, term_number: termNumber }),
+    );
   }
 
   // ---- timetable ------------------------------------------------------------------------------------------
 
   /** The schedules the user may view (one per course of study). */
-  timetableCourses(): Promise<TimetableCourse[]> {
-    return this.#authed('timetable/student/courses');
+  async timetableCourses(): Promise<TimetableCourse[]> {
+    return asArray<TimetableCourse>(await this.#authed('timetable/student/courses'));
   }
 
   /** Classes in a time range, in Unix seconds. */
-  timetable(
+  async timetable(
     courseId: number,
     from: number,
     to: number,
     year: number,
     sem: number,
   ): Promise<TimetableEvent[]> {
-    return this.#authed('timetable/student/timetable', {
-      course_id: courseId,
-      from_timestamp: from,
-      to_timestamp: to,
-      year,
-      sem,
-    });
+    return asArray<TimetableEvent>(
+      await this.#authed('timetable/student/timetable', {
+        course_id: courseId,
+        from_timestamp: from,
+        to_timestamp: to,
+        year,
+        sem,
+      }),
+    );
   }
 
   // ---- dean's office --------------------------------------------------------------------------------------
 
-  messages(limit: number, offset: number): Promise<MessageList> {
-    return this.#authed('messages/all', { limit, offset });
+  async messages(limit: number, offset: number): Promise<MessageList> {
+    const list = await this.#authed<Partial<MessageList> | null>('messages/all', { limit, offset });
+    return { count: list?.count ?? 0, data: asArray(list?.data) };
   }
 
   message(id: number): Promise<MessageDetail> {
@@ -290,56 +295,61 @@ export class MpgClient {
 
   // ---- news and events ------------------------------------------------------------------------------------
 
-  news(): Promise<NewsItem[]> {
-    return this.#public('news/');
+  async news(): Promise<NewsItem[]> {
+    return asArray<NewsItem>(await this.#public('news/'));
   }
 
-  events(): Promise<NewsEvent[]> {
-    return this.#public('news/events');
+  async events(): Promise<NewsEvent[]> {
+    return asArray<NewsEvent>(await this.#public('news/events'));
   }
 
   // ---- campus ---------------------------------------------------------------------------------------------
 
-  buildings(): Promise<CampusBuilding[]> {
-    return this.#public('campus/buildings');
+  async buildings(): Promise<CampusBuilding[]> {
+    return asArray<CampusBuilding>(await this.#public('campus/buildings'));
   }
 
-  rooms(): Promise<CampusRoom[]> {
-    return this.#public('campus/rooms');
+  async rooms(): Promise<CampusRoom[]> {
+    return asArray<CampusRoom>(await this.#public('campus/rooms'));
   }
 
-  units(): Promise<CampusUnit[]> {
-    return this.#public('campus/units');
+  async units(): Promise<CampusUnit[]> {
+    return asArray<CampusUnit>(await this.#public('campus/units'));
   }
 
-  employees(): Promise<CampusEmployee[]> {
-    return this.#public('campus/employees');
+  async employees(): Promise<CampusEmployee[]> {
+    return asArray<CampusEmployee>(await this.#public('campus/employees'));
   }
 
-  navigate(
+  async navigate(
     fromBuilding: number,
     fromRoom: number,
     toBuilding: number,
     toRoom: number,
   ): Promise<CampusRoute[]> {
-    return this.#public('campus/navigate', {
-      fromB: fromBuilding,
-      fromR: fromRoom,
-      toB: toBuilding,
-      toR: toRoom,
-    });
+    return asArray<CampusRoute>(
+      await this.#public('campus/navigate', {
+        fromB: fromBuilding,
+        fromR: fromRoom,
+        toB: toBuilding,
+        toR: toRoom,
+      }),
+    );
   }
 
   // ---- links ----------------------------------------------------------------------------------------------
 
-  offerLinks(): Promise<LinkOffer[]> {
-    return this.#public('links/offer');
+  async offerLinks(): Promise<LinkOffer[]> {
+    return asArray<LinkOffer>(await this.#public('links/offer'));
   }
 
   guideLinks(): Promise<GuideLinks> {
     return this.#public('links/guide');
   }
 }
+
+/** The API sends lists as arrays; a record with no items (or an old semester) may come back as null. */
+const asArray = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
 /** A short, non-sensitive description of a result for the log: how many items, or how many bytes. */
 function sizeOf(result: unknown): LogFields {

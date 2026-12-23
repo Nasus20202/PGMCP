@@ -13,6 +13,85 @@ import {
 } from './shape.ts';
 
 describe('shape', () => {
+  it('survives records the API sends with null lists (e.g. an old semester)', () => {
+    const grade = pickGrade({
+      studentOnSubjectId: 1,
+      name: 'X',
+      ects: '2',
+      grade: '5',
+      gradeDate: null,
+      teacher: 'T',
+      acceptedGrade: true,
+      active: false,
+      semester: 'S',
+      classes: null,
+    });
+    expect(grade).toMatchObject({ subject_id: 1, classes: [] });
+    expect(
+      pickEmployee({
+        personNumber: 1,
+        firstName: 'A',
+        lastName: 'B',
+        title: null,
+        email: null,
+        preferred_position: null,
+        preferred_phone: null,
+        affiliation: null,
+        biography_note: null,
+        message: null,
+        photo_url: null,
+        website_url: null,
+      }),
+    ).toMatchObject({ affiliations: [] });
+  });
+
+  it('renders null HTML fields as empty text', () => {
+    expect(
+      pickNews({
+        id: 1,
+        created_at: 'a',
+        modified_at: 'b',
+        language: 'pl',
+        title: 'T',
+        subtitle: null,
+        body: null as never,
+        author: null,
+        image: null,
+        image_small: null,
+      }),
+    ).toMatchObject({ summary: '' });
+    expect(
+      pickEvent({
+        id: 1,
+        allDay: false,
+        start: '2027-01-01 00:00:00',
+        end: '2027-01-01 23:59:00',
+        title: 'T',
+        color: '#fff',
+        content: null,
+        location: null,
+        locationUrl: null,
+        image: null,
+        lang: 'pl',
+      }),
+    ).toMatchObject({ content: '' });
+    expect(
+      pickBuilding({
+        id: 1,
+        name: 'N',
+        alias: 'A',
+        number: '1',
+        address: 'Ad',
+        lat: '54.1',
+        lon: '18.6',
+        x: 1,
+        y: 2,
+        floors: null,
+        initial_floor: 0,
+      }),
+    ).toMatchObject({ floors: [] });
+  });
+
   it('omits empty optional fields of a grade', () => {
     expect(
       pickGrade({

@@ -74,6 +74,38 @@ describe('MpgClient', () => {
     await expect(client(noToken).studies()).rejects.toBeInstanceOf(MpgTransportError);
   });
 
+  it('treats a null list from the API as an empty one (old semesters send null)', async () => {
+    const fake = api({
+      'grades/student/courses': () => null,
+      'grades/student/classes': () => null,
+      'timetable/student/courses': () => null,
+      'timetable/student/timetable': () => null,
+      'messages/all': () => null,
+      'news/': () => null,
+      'news/events': () => null,
+      'campus/buildings': () => null,
+      'campus/rooms': () => null,
+      'campus/units': () => null,
+      'campus/employees': () => null,
+      'campus/navigate': () => null,
+      'links/offer': () => null,
+    });
+    const c = client(fake);
+    expect(await c.studies()).toEqual([]);
+    expect(await c.grades(1, 1)).toEqual([]);
+    expect(await c.timetableCourses()).toEqual([]);
+    expect(await c.timetable(1, 0, 1, 2026, 1)).toEqual([]);
+    expect(await c.messages(20, 0)).toEqual({ count: 0, data: [] });
+    expect(await c.news()).toEqual([]);
+    expect(await c.events()).toEqual([]);
+    expect(await c.buildings()).toEqual([]);
+    expect(await c.rooms()).toEqual([]);
+    expect(await c.units()).toEqual([]);
+    expect(await c.employees()).toEqual([]);
+    expect(await c.navigate(1, 1, 1, 1)).toEqual([]);
+    expect(await c.offerLinks()).toEqual([]);
+  });
+
   it('calls the public endpoints without logging in', async () => {
     const fake = api({ 'links/guide': () => ({ pl: 'https://a', en: 'https://b' }) });
     expect(await client(fake).guideLinks()).toEqual({ pl: 'https://a', en: 'https://b' });
