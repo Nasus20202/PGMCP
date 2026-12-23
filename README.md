@@ -18,7 +18,7 @@ up using the same mPG credential.
 default, also send `X-PG-API-URL: https://<api-host>/api/`.
 
 ```sh
-claude mcp add --transport http moja-pg https://<your-host>/mcp --header "Authorization: Bearer <credential>"
+claude mcp add --transport http mojapg https://<your-host>/mcp --header "Authorization: Bearer <credential>"
 ```
 
 **OAuth**, for clients that cannot send headers (ChatGPT, claude.ai connectors). Add just the URL. The client opens a

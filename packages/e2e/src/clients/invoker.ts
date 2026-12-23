@@ -16,7 +16,7 @@ export interface Invoker {
   offered(request: ParsedRequest): string[];
 }
 
-const SERVER = 'moja-pg';
+const SERVER = 'mojapg';
 
 const namesIn = (text: string, pattern: RegExp): string[] => [
   ...new Set([...text.matchAll(pattern)].map((match) => match[1] ?? '')),
@@ -57,8 +57,8 @@ export const loadWithToolSearch = (request: ParsedRequest, announced: string[]):
 
 /** mPG tools called from JavaScript run by the `execute` tool (opencode's Code Mode). */
 export function codeModeTools(protocol: Protocol): Invoker {
-  // Once the server is connected, the catalog either shows signatures (`tools["moja-pg"].x(`) or, when it shows
-  // none of them, names the namespace as `tools["moja-pg"]`.
+  // Once the server is connected, the catalog either shows signatures (`tools["mojapg"].x(`) or, when it shows
+  // none of them, names the namespace as `tools["mojapg"]`.
   const ready = (request: ParsedRequest) =>
     request.tools.includes('execute') && request.text.includes(`tools["${SERVER}"]`);
   return {

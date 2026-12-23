@@ -89,7 +89,7 @@ The client matrix is the most fragile suite, because it drives real CLIs that ch
 weekly). Known adjustments, in `src/clients/`:
 
 - Codex asks before running a tool that is not read-only, and `codex exec` cannot ask, so the driver sets
-  `mcp_servers.moja-pg.default_tools_approval_mode="approve"`.
+  `mcp_servers.mojapg.default_tools_approval_mode="approve"`.
 - opencode's `mcp auth` starts a background service on a fixed port, which an opencode already running on the machine
   holds; the driver writes a free port to the isolated `service.json` first.
 - Claude Code's sign-in is driven through its terminal UI (`claude-login.py`), which waits for the prompt's footer.
