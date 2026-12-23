@@ -60,8 +60,26 @@ async function post<T>(
     body: JSON.stringify(body),
   });
   const text = await readText(response, MAX_JSON_BYTES);
-  if (!response.ok) throw explain(new MpgError(response.status, path, ''), path);
+  if (!response.ok)
+    throw new MpgError(response.status, path, `The mPG API returned HTTP ${response.status}.`);
   return parseJson(text) as T;
+}
+
+/** The message for a 500: mPG answers every failure with a generic 500, so the caller says what it means. */
+const UNPAIRED =
+  'The mPG API rejected the login (HTTP 500). The device may have been unpaired in Moja PG ' +
+  '(Moje konto → Urządzenia mobilne); pair it again on the setup page.';
+
+const TEMPORARY =
+  'The mPG API refused the request (HTTP 500) even after logging in again. This is usually temporary: ' +
+  'try again. If it keeps happening, the device may need pairing again on the setup page.';
+
+/** Rethrows a 500 with a message that says what it means; any other status keeps its own message. */
+function withMessage(error: unknown, message: string): never {
+  if (error instanceof MpgError && error.status === 500) {
+    throw new MpgError(error.status, error.endpoint, message);
+  }
+  throw error;
 }
 
 /** The two-step login the app uses: a one-time challenge, then the client id and secret for an access token. */
@@ -70,18 +88,23 @@ export async function login(
   credential: ClientCredential,
   doFetch: typeof fetch = fetch.bind(globalThis),
 ): Promise<string> {
-  const first = await post<{ sess?: string; timestamp?: string }>(doFetch, baseUrl, 'auth/initlogin', {
-    client_id: credential.clientId,
-  });
-  if (!first.sess || !first.timestamp) throw new MpgTransportError('mPG did not answer the login challenge');
-  const second = await post<{ access_token?: string }>(doFetch, baseUrl, 'auth/login', {
-    client_id: credential.clientId,
-    client_secret: credential.clientSecret,
-    sess: first.sess,
-    timestamp: first.timestamp,
-  });
-  if (!second.access_token) throw new MpgTransportError('mPG did not return an access token');
-  return second.access_token;
+  try {
+    const first = await post<{ sess?: string; timestamp?: string }>(doFetch, baseUrl, 'auth/initlogin', {
+      client_id: credential.clientId,
+    });
+    if (!first.sess || !first.timestamp)
+      throw new MpgTransportError('mPG did not answer the login challenge');
+    const second = await post<{ access_token?: string }>(doFetch, baseUrl, 'auth/login', {
+      client_id: credential.clientId,
+      client_secret: credential.clientSecret,
+      sess: first.sess,
+      timestamp: first.timestamp,
+    });
+    if (!second.access_token) throw new MpgTransportError('mPG did not return an access token');
+    return second.access_token;
+  } catch (error) {
+    withMessage(error, UNPAIRED);
+  }
 }
 
 /**
@@ -187,10 +210,11 @@ export class MpgClient {
     return this.#logged(path, async () => {
       let lastError: unknown;
       for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+        // The token from the OAuth grant is tried first; a failure falls back to logging in. A login that mPG
+        // rejects throws its own message (the device is unpaired), which is not retried here.
+        const accessToken =
+          attempt === 0 && this.#accessToken ? this.#accessToken : await this.#cachedToken();
         try {
-          // The token from the OAuth grant is tried first; a failure falls back to logging in.
-          const accessToken =
-            attempt === 0 && this.#accessToken ? this.#accessToken : await this.#cachedToken();
           return await this.#call<T>(path, { ...params, access_token: accessToken });
         } catch (error) {
           if (!(error instanceof MpgError) || error.status !== 500) throw error;
@@ -199,7 +223,7 @@ export class MpgClient {
           if (attempt < RETRIES) await sleep(RETRY_DELAY_MS * (attempt + 1));
         }
       }
-      throw lastError;
+      withMessage(lastError, TEMPORARY);
     });
   }
 
@@ -236,13 +260,14 @@ export class MpgClient {
 
   /** The user's courses of study, with averages and ECTS totals. */
   async studies(): Promise<StudyCourse[]> {
-    return asArray<StudyCourse>(await this.#authed('grades/student/courses'));
+    return asArray<StudyCourse>(await this.#authed('grades/student/courses'), 'grades/student/courses');
   }
 
   /** The subjects and grades of one course of study. */
   async grades(courseId: number, termNumber: number): Promise<GradeSubject[]> {
     return asArray<GradeSubject>(
       await this.#authed('grades/student/classes', { course_id: courseId, term_number: termNumber }),
+      'grades/student/classes',
     );
   }
 
@@ -250,7 +275,10 @@ export class MpgClient {
 
   /** The schedules the user may view (one per course of study). */
   async timetableCourses(): Promise<TimetableCourse[]> {
-    return asArray<TimetableCourse>(await this.#authed('timetable/student/courses'));
+    return asArray<TimetableCourse>(
+      await this.#authed('timetable/student/courses'),
+      'timetable/student/courses',
+    );
   }
 
   /** Classes in a time range, in Unix seconds. */
@@ -269,6 +297,7 @@ export class MpgClient {
         year,
         sem,
       }),
+      'timetable/student/timetable',
     );
   }
 
@@ -276,7 +305,7 @@ export class MpgClient {
 
   async messages(limit: number, offset: number): Promise<MessageList> {
     const list = await this.#authed<Partial<MessageList> | null>('messages/all', { limit, offset });
-    return { count: list?.count ?? 0, data: asArray(list?.data) };
+    return { count: list?.count ?? 0, data: asArray(list?.data, 'messages/all') };
   }
 
   message(id: number): Promise<MessageDetail> {
@@ -296,29 +325,29 @@ export class MpgClient {
   // ---- news and events ------------------------------------------------------------------------------------
 
   async news(): Promise<NewsItem[]> {
-    return asArray<NewsItem>(await this.#public('news/'));
+    return asArray<NewsItem>(await this.#public('news/'), 'news/');
   }
 
   async events(): Promise<NewsEvent[]> {
-    return asArray<NewsEvent>(await this.#public('news/events'));
+    return asArray<NewsEvent>(await this.#public('news/events'), 'news/events');
   }
 
   // ---- campus ---------------------------------------------------------------------------------------------
 
   async buildings(): Promise<CampusBuilding[]> {
-    return asArray<CampusBuilding>(await this.#public('campus/buildings'));
+    return asArray<CampusBuilding>(await this.#public('campus/buildings'), 'campus/buildings');
   }
 
   async rooms(): Promise<CampusRoom[]> {
-    return asArray<CampusRoom>(await this.#public('campus/rooms'));
+    return asArray<CampusRoom>(await this.#public('campus/rooms'), 'campus/rooms');
   }
 
   async units(): Promise<CampusUnit[]> {
-    return asArray<CampusUnit>(await this.#public('campus/units'));
+    return asArray<CampusUnit>(await this.#public('campus/units'), 'campus/units');
   }
 
   async employees(): Promise<CampusEmployee[]> {
-    return asArray<CampusEmployee>(await this.#public('campus/employees'));
+    return asArray<CampusEmployee>(await this.#public('campus/employees'), 'campus/employees');
   }
 
   async navigate(
@@ -334,13 +363,14 @@ export class MpgClient {
         toB: toBuilding,
         toR: toRoom,
       }),
+      'campus/navigate',
     );
   }
 
   // ---- links ----------------------------------------------------------------------------------------------
 
   async offerLinks(): Promise<LinkOffer[]> {
-    return asArray<LinkOffer>(await this.#public('links/offer'));
+    return asArray<LinkOffer>(await this.#public('links/offer'), 'links/offer');
   }
 
   guideLinks(): Promise<GuideLinks> {
@@ -348,8 +378,17 @@ export class MpgClient {
   }
 }
 
-/** The API sends lists as arrays; a record with no items (or an old semester) may come back as null. */
-const asArray = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+/**
+ * The API sends lists as arrays; a record with no items (or an old semester) may come back as null, which is an
+ * empty list. Anything else is not a usable answer and must not look like "no results".
+ */
+function asArray<T>(value: unknown, path: string): T[] {
+  if (value === null || value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new MpgTransportError(`The mPG API returned something other than a list for ${path}`);
+  }
+  return value as T[];
+}
 
 /** A short, non-sensitive description of a result for the log: how many items, or how many bytes. */
 function sizeOf(result: unknown): LogFields {
@@ -359,17 +398,4 @@ function sizeOf(result: unknown): LogFields {
     return Array.isArray(data) ? { items: data.length } : {};
   }
   return {};
-}
-
-/** Turns an API failure into a message a model can act on. */
-function explain(error: MpgError, path: string): MpgError {
-  if (error.status === 500) {
-    return new MpgError(
-      error.status,
-      path,
-      'The mPG API refused the request (HTTP 500). The device may have been unpaired in Moja PG (Moje konto → ' +
-        'Urządzenia mobilne); pair it again on the setup page.',
-    );
-  }
-  return new MpgError(error.status, path, `The mPG API returned HTTP ${error.status}.`);
 }

@@ -6,6 +6,7 @@ import {
   pickEvent,
   pickGrade,
   pickMessage,
+  pickMessageDetail,
   pickNews,
   pickRoom,
   pickStudy,
@@ -92,6 +93,16 @@ describe('shape', () => {
     ).toMatchObject({ floors: [] });
   });
 
+  it('keeps plain-text message bodies as they are and converts HTML ones', () => {
+    const base = { id: 1, subject: 'S', from: 'F', timestamp: '0', read: false };
+    expect(pickMessageDetail({ ...base, body: 'Line one\n\nLine two' })).toMatchObject({
+      body: 'Line one\n\nLine two',
+    });
+    expect(pickMessageDetail({ ...base, body: '<p>One</p><p>Two</p>' })).toMatchObject({
+      body: 'One\n\nTwo',
+    });
+  });
+
   it('omits empty optional fields of a grade', () => {
     expect(
       pickGrade({
@@ -163,7 +174,7 @@ describe('shape', () => {
     ).toMatchObject({
       id: 1,
       timestamp: 0,
-      date: '1970-01-01T00:00:00.000Z',
+      date: '1970-01-01T01:00:00+01:00',
     });
     expect(
       pickNews({

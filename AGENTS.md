@@ -63,6 +63,11 @@ pnpm run deploy      # not `pnpm deploy`, which is a different built-in command
 - **A new login invalidates the previous access token.** `MpgClient` mints one per request and re-logs in once on a
   failure, in case the token was rotated. Never cache an access token across requests.
 - **Call `fetch` as a plain function.** On Workers, `this.fetchImpl(...)` throws "Illegal invocation".
+- **Times are Warsaw time.** mPG sends timetable times as Unix seconds and news/event times as naive
+  `YYYY-MM-DD HH:MM:SS` strings with no zone; everything the tools return is ISO 8601 with the Warsaw offset (`+01:00`
+  or `+02:00`), rendered by `mpg/time.ts` (`warsawIso`, `warsawIsoFromNaive`). Never use `toISOString()` for a
+  user-facing time: it is UTC and a 09:00 class would show as 08:00. Lists a model may `limit` are sorted (timetable
+  and events by start, messages and news newest first) before slicing.
 - **Types live in their own files** (`packages/shared/src/api.ts`, `packages/server/src/mpg/types.ts`,
   `packages/web/src/lib/types/`). API shapes are defined once and used by server and web.
 

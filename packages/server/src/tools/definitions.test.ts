@@ -386,9 +386,32 @@ describe('tools', () => {
       kind: 'P',
       from: 1797235200,
       to: 1797246000,
+      from_iso: '2026-12-14T09:00:00+01:00',
+      to_iso: '2026-12-14T12:00:00+01:00',
       room: 'NE Aud1L',
       building: 'WETI B',
     });
+  });
+
+  it('get_timetable sorts by start time and reads dates as Warsaw days', async () => {
+    const { app } = setup((call) => {
+      const path = call.url.pathname.replace('/api/', '');
+      const fixed = login(call);
+      if (fixed) return fixed;
+      if (path === 'timetable/student/courses') return timetableCourses;
+      if (path === 'campus/employees') return employees;
+      if (path === 'timetable/student/timetable') {
+        return [
+          { ...timetableEvents[0], id: 2, from_timestamp: '1797850800', to_timestamp: '1797858000' },
+          { ...timetableEvents[0], id: 1 },
+        ];
+      }
+      return new Response('not found', { status: 404 });
+    });
+    const result = resultJson<{ events: { id: number }[] }>(
+      await callTool(app, ToolName.GetTimetable, { from_date: '2026-12-14', to_date: '2026-12-27' }),
+    );
+    expect(result.events.map((e) => e.id)).toEqual([1, 2]);
   });
 
   it('list_deans_messages and get_deans_message', async () => {
@@ -403,6 +426,7 @@ describe('tools', () => {
       subject: 'Życzenia',
       from: 'Moja PG',
       read: false,
+      date: '2026-12-21T13:58:21+01:00',
     });
     expect(resultJson(await callTool(app, ToolName.GetDeansMessage, { id: 7342552 }))).toMatchObject({
       id: 7342552,
@@ -450,7 +474,7 @@ describe('tools', () => {
     });
   });
 
-  it('list_events filters by date and language', async () => {
+  it('list_events filters by date and language, sorts by start and detects all-day events', async () => {
     const { app } = fake();
     expect(
       resultJson<{ total: number }>(
@@ -460,6 +484,15 @@ describe('tools', () => {
     expect(
       resultJson<{ total: number }>(await callTool(app, ToolName.ListEvents, { language: 'pl' })),
     ).toMatchObject({ total: 1 });
+    const all = resultJson<{ events: Record<string, unknown>[] }>(
+      await callTool(app, ToolName.ListEvents, {}),
+    );
+    expect(all.events.map((e) => e.id)).toEqual([5008, 5009]);
+    expect(all.events[0]).toMatchObject({
+      start: '2027-01-13T00:00:00+01:00',
+      end: '2027-01-13T23:59:00+01:00',
+      all_day: true,
+    });
   });
 
   it('list_buildings filters by query', async () => {
