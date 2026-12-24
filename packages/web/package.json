@@ -15,7 +15,7 @@
     "@mcp-commons/web": "github:Nasus20202/MCPCommons#semver:^1.17.0&path:/packages/web"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/svelte": "5.0.9",
     "svelte-check": "4.8.1",
