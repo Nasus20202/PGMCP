@@ -1,3 +1,4 @@
+import type { AppEnv } from '@mcp-commons/worker';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod/v4';
@@ -5,7 +6,6 @@ import * as z from 'zod/v4';
 import { ApiNotAllowedError } from '../api-policy.ts';
 import { createLogger } from '../logger.ts';
 import { MpgError, MpgTransportError } from '../mpg/errors.ts';
-import type { AppEnv } from './context.ts';
 import { errorHandler, HttpError } from './errors.ts';
 
 function appFor(error: unknown) {

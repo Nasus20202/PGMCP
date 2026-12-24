@@ -164,6 +164,15 @@ describe('OAuth', () => {
       form({ ...(await authorizeParams(id2)), apiUrl: TEST_API, credential: TEST_CREDENTIAL }),
     );
     expect(res.status).toBe(400);
+    const transportDown = app(() => {
+      throw new TypeError('network down');
+    });
+    const id3 = await register(transportDown.app);
+    const res3 = await transportDown.app.request(
+      '/oauth/authorize',
+      form({ ...(await authorizeParams(id3)), apiUrl: TEST_API, credential: TEST_CREDENTIAL }),
+    );
+    expect(res3.status).toBe(400);
   });
 
   it('rejects a bad code, a wrong verifier, a wrong redirect and a bad refresh token', async () => {
