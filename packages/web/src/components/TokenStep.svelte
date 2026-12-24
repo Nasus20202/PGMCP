@@ -1,11 +1,12 @@
 <script lang="ts">
   import CopyButton from '@mcp-commons/web/components/CopyButton.svelte';
+  import QRDropzone from '@mcp-commons/web/components/QRDropzone.svelte';
 
   import { checkCredential, pairDevice } from '../lib/api';
   import { casConnectUrl } from '../lib/constants';
   import { isPairingLink, resolveCredential } from '../lib/credential';
+  import { decodeQR } from '../lib/qr';
   import { session } from '../lib/session.svelte';
-  import QRDropzone from './QRDropzone.svelte';
 
   type Tab = 'qr' | 'browser' | 'paste';
 
@@ -110,7 +111,12 @@
         </kbd>) or pick it here.
       </li>
     </ol>
-    <QRDropzone active={tab === 'qr'} onText={pair} onError={(message: string) => (error = message)} />
+    <QRDropzone
+      decode={decodeQR}
+      active={tab === 'qr'}
+      onText={pair}
+      onError={(message: string) => (error = message)}
+    />
     <p class="mt-2 text-xs text-slate-500">
       The image is decoded in your browser and never uploaded. Only the one-time pairing key is sent to this
       server to obtain your credential.

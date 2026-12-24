@@ -10,16 +10,20 @@ pnpm workspaces, TypeScript throughout (Node and pnpm versions are pinned in `.n
 - `packages/shared`: types and pure logic used by both sides (API bodies, header names, credential encoding, pairing
   link parsing). Consumed as source, no build step.
 - `packages/server`: the Worker. Entry `src/worker.ts`; Hono app in `app.ts`; MCP endpoint `mcp.ts`; `mpg/` client
-  (signing, HTTP, types); `tools/`; `oauth/` and `routes/oauth.ts`.
+  (signing, HTTP, types); `tools/`; `oauth/` and `routes/oauth.ts`. Shared Worker plumbing (logging, body limits,
+  request logging, error handler, OAuth routes/sealer, policy, tool registration) comes from `@mcp-commons/worker`.
 - `packages/web`: Svelte 5 + Tailwind 4, built by Vite into `packages/web/dist` and served as static assets. Besides
   the setup page it holds the OAuth consent screen at `/connect` (`/oauth/authorize` redirects there; `/oauth/request`
-  and `POST /oauth/authorize` are its JSON backend). `public/_headers` gives it a no-framing CSP.
+  and `POST /oauth/authorize` are its JSON backend). `public/_headers` gives it a no-framing CSP. Shared shell,
+  components (`NotFoundCard`, `QRDropzone`, `CopyButton`, etc.), API helpers and config snippets come from
+  `@mcp-commons/web`.
 - `packages/e2e`: end-to-end tests. They run the bundled Worker in workerd (Miniflare) with the outbound network
   replaced by a mock mPG API (`src/mock/api.ts`, faithful to the real one: signed POSTs, the login handshake and a new
   login invalidating the old token, generic 500s); `src/world.ts` is the per-suite setup. The harness itself
   (workerd runner, MCP client, fake model, agent drivers, browser stack, expected files) comes from
-  `@mcp-commons/e2e`; the web shell and config snippets come from `@mcp-commons/web`. Both are git dependencies on
-  `Nasus20202/MCPCommons` pinned by Renovate; only provider-specific code lives here.
+  `@mcp-commons/e2e`; ESLint, Prettier and TypeScript base configs come from `@mcp-commons/config`. All
+  `@mcp-commons/*` packages are git dependencies on `Nasus20202/MCPCommons` pinned by Renovate; only provider-specific
+  code lives here.
   Browser tests (Playwright, `src/browser/*.spec.ts`, `pnpm test:browser`) drive the built setup page and consent
   page against the same stack. Client tests (`src/clients/*.client.test.ts`, `pnpm test:clients`, a CI job per CLI)
   run the real Claude Code, Codex and opencode CLIs against the Worker, with the credential configured, through OAuth

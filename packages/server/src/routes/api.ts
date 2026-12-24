@@ -1,11 +1,10 @@
+import { type AppEnv, limitBody } from '@mcp-commons/worker';
 import type { ConfigResponse, PairResponse, ToolInfo, ToolsResponse } from '@pg-mcp/shared';
 import { decodeCredential, encodeCredential, parsePairingLink } from '@pg-mcp/shared';
 import { Hono } from 'hono';
 import * as z from 'zod/v4';
 
 import type { ApiPolicy } from '../api-policy.ts';
-import { limitBody } from '../http/body-limit.ts';
-import type { AppEnv } from '../http/context.ts';
 import { jsonError } from '../http/errors.ts';
 import type { Logger } from '../logger.ts';
 import { checkCredential, pairDevice } from '../mpg/client.ts';
