@@ -50,7 +50,7 @@ describe('security', () => {
     await alice().json('list_deans_messages', { limit: 1 });
     await alice().json('get_deans_message', { id: 7342552 });
     const raw = await world.worker.rawLogs();
-    expect(raw).toContain('tool list_deans_messages');
+    expect(raw).toContain('[tool] list_deans_messages');
     for (const secret of [ALICE_CREDENTIAL, 'alice-client-secret', 'Drodzy Studenci'])
       expect(raw).not.toContain(secret);
   });
@@ -61,7 +61,7 @@ describe('security', () => {
       { Authorization: `Bearer ${ALICE_CREDENTIAL}`, 'CF-Connecting-IP': '203.0.113.4' },
       'tools/list',
     );
-    const line = (await world.worker.logs()).find((l) => l.msg.startsWith('POST /mcp'));
+    const line = (await world.worker.logs()).find((l) => l.msg.startsWith('[http] POST /mcp'));
     expect(line).toMatchObject({
       ip: '203.0.113.4',
       tokenId: expect.stringMatching(/^[0-9a-f]{12}$/) as string,

@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 
 import type { ApiPolicy } from '../api-policy.ts';
 import { authenticate } from '../http/auth.ts';
-import { mcpClientFrom } from '../http/client-info.ts';
+import { mcpClientFrom, mcpMethodsFrom } from '../http/client-info.ts';
 import type { Logger } from '../logger.ts';
 import type { McpEndpoint } from '../mcp.ts';
 import type { Sealer } from '../oauth/sealer.ts';
@@ -26,11 +26,16 @@ export function mcpRoutes(deps: {
         : undefined,
     });
     if (c.req.method === 'POST') {
-      const mcpClient = await c.req.raw
+      const body = await c.req.raw
         .clone()
         .json()
-        .then(mcpClientFrom, () => undefined);
-      if (mcpClient) logger.info('mcp client initialized', { ...c.get('client'), ...mcpClient });
+        .catch(() => undefined);
+      const methods = mcpMethodsFrom(body);
+      if (methods.length > 0) {
+        logger.debug(`[mcp] ${methods.join(', ')}`, { ...c.get('client'), methods });
+      }
+      const mcpClient = mcpClientFrom(body);
+      if (mcpClient) logger.info('[mcp] client initialized', { ...c.get('client'), ...mcpClient });
     }
     return endpoint.handle(c.req.raw, caller, { ...c.get('client') });
   });
