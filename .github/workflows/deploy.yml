@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy
-    uses: Nasus20202/MCPCommons/.github/workflows/mcp-deploy.yml@379fde5d5bde2b43569450e53983c70b569633a0 # 1.92.0
+    uses: Nasus20202/MCPCommons/.github/workflows/mcp-deploy.yml@52d5b8fd9d47d8fc8489dc2b71ebd09622c23709 # 1.93.0
     with:
       e2e-package: '@pg-mcp/e2e'
       e2e-label: 'a mock mPG API'
